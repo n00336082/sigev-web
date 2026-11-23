@@ -1,0 +1,115 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 mb-1">Reportes Financieros y de Mermas</h1>
+    <p class="texto-suave small mb-0">
+      Resumen consolidado de ventas, valor del inventario vigente y costo económico por caducidad o daño.
+    </p>
+  </div>
+  <div class="d-flex gap-2 no-imprimir">
+    <button type="button" class="btn btn-outline-dark btn-sm" (click)="exportarExcel()">Exportar Excel (CSV)</button>
+    <button type="button" class="btn btn-primary btn-sm" (click)="exportarPdf()">Exportar PDF</button>
+  </div>
+</div>
+
+@if (resumen(); as r) {
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-etiqueta">Ventas consolidadas</div>
+        <div class="kpi-valor">S/ {{ r.totalVentas.toFixed(2) }}</div>
+        <div class="small texto-suave">{{ r.cantidadVentas }} comprobantes</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-etiqueta">Inventario valorizado</div>
+        <div class="kpi-valor">S/ {{ r.valorInventario.toFixed(2) }}</div>
+        <div class="small texto-suave">{{ r.unidadesDisponibles }} unidades vigentes</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-etiqueta">Costo expuesto (vencidos)</div>
+        <div class="kpi-valor text-danger">S/ {{ r.costoExpuestoVencidos.toFixed(2) }}</div>
+        <div class="small texto-suave">{{ r.unidadesVencidas }} unidades vencidas</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-etiqueta">Mermas formalizadas</div>
+        <div class="kpi-valor">S/ {{ r.costoTotalMermas.toFixed(2) }}</div>
+        <div class="small texto-suave">Bajas por caducidad o daño</div>
+      </div>
+    </div>
+  </div>
+}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 mb-3">Detalle de ventas ({{ ventas().length }})</h2>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Comprobante</th>
+              <th>Cliente</th>
+              <th>Pago</th>
+              <th class="text-end">Total (S/)</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of ventas(); track v.id) {
+              <tr>
+                <td class="fw-semibold">{{ v.numeroComprobante }}</td>
+                <td>{{ v.cliente }}</td>
+                <td>{{ v.metodoPago }}</td>
+                <td class="text-end">S/ {{ v.total.toFixed(2) }}</td>
+                <td>{{ v.estado }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center texto-suave py-3">Sin ventas registradas</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h2 class="h6 mb-3">Bajas y mermas registradas ({{ mermas().length }})</h2>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Motivo</th>
+              <th>Producto</th>
+              <th class="text-end">Unidades</th>
+              <th class="text-end">Costo (S/)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of mermas(); track m.id) {
+              <tr>
+                <td class="small">{{ m.fechaHora.slice(0, 10) }}</td>
+                <td>{{ m.tipo }}</td>
+                <td>{{ m.producto.nombre }}</td>
+                <td class="text-end">{{ -m.cantidad }}</td>
+                <td class="text-end text-danger">S/ {{ m.costoTotal.toFixed(2) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center texto-suave py-3">Sin bajas registradas</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

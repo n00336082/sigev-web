@@ -1,0 +1,120 @@
+<div class="mb-4">
+  <h1 class="h4 mb-1">Pedidos a Proveedores</h1>
+  <p class="texto-suave small mb-0">
+    Gestiona solicitudes de reposición, precio proveedor, tipo de crédito y entregas parciales o totales.
+  </p>
+</div>
+
+@if (aviso(); as a) {
+  <div
+    class="alert d-flex justify-content-between align-items-center"
+    [class.alert-success]="a.tipo === 'ok'"
+    [class.alert-danger]="a.tipo === 'error'"
+  >
+    <span>{{ a.texto }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="aviso.set(null)"></button>
+  </div>
+}
+
+<div class="card p-4 mb-4">
+  <h2 class="h6 mb-3">Nuevo pedido de reposición</h2>
+  <div class="row g-3">
+    <div class="col-md-3">
+      <label class="form-label" for="precioProv">Precio proveedor (S/)</label>
+      <input id="precioProv" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="precioProveedor" />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="creditoProv">Tipo de crédito</label>
+      <select id="creditoProv" class="form-select" [(ngModel)]="tipoCredito">
+        <option value="CONTADO">Al contado</option>
+        <option value="PLAZOS">Depósito en plazos</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="provNombre">Proveedor *</label>
+      <input id="provNombre" class="form-control" [(ngModel)]="proveedor" placeholder="Ej. Distribuidora Central SAC" />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="prodPed">Producto *</label>
+      <select id="prodPed" class="form-select" [(ngModel)]="productoId">
+        @for (p of productos(); track p.id) {
+          <option [ngValue]="p.id">{{ p.codigo }} - {{ p.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="cantPed">Cantidad *</label>
+      <input id="cantPed" type="number" min="1" class="form-control" [(ngModel)]="cantidadSolicitada" />
+    </div>
+    <div class="col-md-7">
+      <label class="form-label" for="obsPed">Observaciones</label>
+      <input id="obsPed" class="form-control" [(ngModel)]="observacion" placeholder="Condiciones de entrega o nota" />
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <button type="button" class="btn btn-primary w-100" (click)="crear()">Emitir pedido</button>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4">
+  <h2 class="h6 mb-3">Pedidos registrados ({{ pedidos().length }})</h2>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Producto</th>
+          <th class="text-end">Precio (S/)</th>
+          <th>Crédito</th>
+          <th class="text-end">Recibido / Solicitado</th>
+          <th>Estado</th>
+          <th class="text-end">Recepción</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ped of pedidos(); track ped.id) {
+          <tr>
+            <td>{{ ped.fechaEmision }}</td>
+            <td class="fw-semibold">{{ ped.proveedor }}</td>
+            <td>{{ ped.producto.nombre }}</td>
+            <td class="text-end">S/ {{ ped.precioProveedor.toFixed(2) }}</td>
+            <td>{{ ped.tipoCredito }}</td>
+            <td class="text-end fw-semibold">{{ ped.cantidadRecibida }} / {{ ped.cantidadSolicitada }}</td>
+            <td>
+              @if (ped.estado === 'COMPLETADO') {
+                <span class="pill pill-ok">Completado</span>
+              } @else if (ped.estado === 'PARCIAL') {
+                <span class="pill pill-warn">Parcial</span>
+              } @else {
+                <span class="pill pill-neutral">Pendiente</span>
+              }
+            </td>
+            <td class="text-end">
+              @if (ped.estado !== 'COMPLETADO') {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary me-1"
+                  (click)="recibirParcial(ped)"
+                >
+                  Parcial
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  (click)="recibir(ped, ped.cantidadSolicitada - ped.cantidadRecibida)"
+                >
+                  Total
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="text-center texto-suave py-4">Sin pedidos registrados</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

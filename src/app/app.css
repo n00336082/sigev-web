@@ -1,0 +1,21 @@
+.contenedor-app {
+  min-height: 100vh;
+}
+
+.zona-principal {
+  margin-left: 245px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.contenido-principal {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+@media (max-width: 991px) {
+  .zona-principal {
+    margin-left: 0;
+  }
+}

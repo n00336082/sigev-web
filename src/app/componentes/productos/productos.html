@@ -1,0 +1,162 @@
+<div class="mb-4">
+  <h1 class="h4 mb-1">Registro y Catálogo de Productos</h1>
+  <p class="texto-suave small mb-0">
+    Crea productos y define sus parámetros de inventario. El stock inicia siempre en cero hasta registrar una entrada por lote.
+  </p>
+</div>
+
+@if (aviso(); as a) {
+  <div
+    class="alert d-flex justify-content-between align-items-center"
+    [class.alert-success]="a.tipo === 'ok'"
+    [class.alert-danger]="a.tipo === 'error'"
+  >
+    <span>{{ a.texto }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="aviso.set(null)"></button>
+  </div>
+}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h2 class="h6 mb-3">Registrar nuevo producto</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="codigo">Código único *</label>
+          <input id="codigo" class="form-control" [(ngModel)]="codigo" placeholder="Ej. CF-002" />
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="nombre">Nombre del producto *</label>
+          <input id="nombre" class="form-control" [(ngModel)]="nombre" placeholder="Ej. Café descafeinado 500 g" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="categoria">Categoría</label>
+          <select id="categoria" class="form-select" [(ngModel)]="categoria">
+            <option value="Abarrotes">Abarrotes</option>
+            <option value="Lácteos">Lácteos</option>
+            <option value="Bebidas">Bebidas</option>
+            <option value="Limpieza">Limpieza</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="unidad">Unidad de medida</label>
+          <select id="unidad" class="form-select" [(ngModel)]="unidadMedida">
+            <option value="Unidad (u.)">Unidad (u.)</option>
+            <option value="Kilogramo (kg)">Kilogramo (kg)</option>
+            <option value="Litro (L)">Litro (L)</option>
+            <option value="Paquete">Paquete</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="ubicacion">Ubicación asignada *</label>
+          <select id="ubicacion" class="form-select" [(ngModel)]="ubicacionId">
+            @for (u of ubicaciones(); track u.id) {
+              <option [ngValue]="u.id">{{ u.codigo }} - {{ u.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="precioVenta">Precio venta (S/)</label>
+          <input id="precioVenta" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="precioVenta" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="costoUnitario">Costo unitario (S/)</label>
+          <input id="costoUnitario" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="costoUnitario" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="stockMinimo">Stock mínimo</label>
+          <input id="stockMinimo" type="number" min="0" class="form-control" [(ngModel)]="stockMinimo" />
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="descripcion">Descripción interna</label>
+          <input id="descripcion" class="form-control" [(ngModel)]="descripcion" placeholder="Observaciones de conservación o presentación" />
+        </div>
+        <div class="col-12">
+          <button type="button" class="btn btn-primary" (click)="guardar()">Guardar producto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4 h-100">
+      <h2 class="h6 mb-3">Reglas de alta</h2>
+      <ul class="small texto-suave ps-3 mb-3">
+        <li class="mb-2">El código de producto debe ser único en todo el catálogo.</li>
+        <li class="mb-2">La ubicación seleccionada debe existir y estar activa.</li>
+        <li class="mb-2">El stock inicial comienza en <strong>0</strong>. Luego registra una Entrada con lote y fecha de vencimiento.</li>
+      </ul>
+      <div class="p-3 rounded bg-light border small">
+        <strong>Stock inicial en cero:</strong> garantiza trazabilidad completa por lote en el Kardex.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="h6 mb-0">Catálogo actual ({{ productos().length }})</h2>
+    <input
+      type="search"
+      class="form-control"
+      style="max-width: 280px"
+      placeholder="Buscar por código o nombre..."
+      (input)="alBuscar($event)"
+    />
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Producto</th>
+          <th>Ubicación</th>
+          <th class="text-end">Precio (S/)</th>
+          <th class="text-end">Stock vigente</th>
+          <th class="text-end">Mínimo</th>
+          <th>Estado</th>
+          <th class="text-end">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of productos(); track p.id) {
+          <tr>
+            <td class="fw-semibold">{{ p.codigo }}</td>
+            <td>
+              <div class="fw-semibold">{{ p.nombre }}</div>
+              <div class="small texto-suave">{{ p.categoria }} · {{ p.unidadMedida }}</div>
+            </td>
+            <td>{{ p.ubicacionCodigo }}</td>
+            <td class="text-end">S/ {{ p.precioVenta.toFixed(2) }}</td>
+            <td class="text-end fw-semibold">
+              {{ p.stockVigente }}
+              @if (p.stockVencido > 0) {
+                <span class="small text-danger d-block">{{ p.stockVencido }} venc.</span>
+              }
+            </td>
+            <td class="text-end">{{ p.stockMinimo }}</td>
+            <td>
+              @if (!p.activo) {
+                <span class="pill pill-neutral">Inactivo</span>
+              } @else if (p.bajoMinimo) {
+                <span class="pill pill-warn">Bajo mínimo</span>
+              } @else {
+                <span class="pill pill-ok">Disponible</span>
+              }
+            </td>
+            <td class="text-end">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarEstado(p)">
+                {{ p.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="text-center texto-suave py-4">No se encontraron productos</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

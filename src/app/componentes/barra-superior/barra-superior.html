@@ -1,0 +1,22 @@
+<header class="topbar no-imprimir">
+  <div>
+    <span class="small texto-suave">Tienda principal / SIGEV - Sistema Web Distribuido</span>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <label class="small texto-suave mb-0" for="usuarioActivo">Usuario activo:</label>
+    <select
+      id="usuarioActivo"
+      class="form-select form-select-sm selector-usuario"
+      [value]="usuarioService.usuarioActual().id"
+      (change)="alCambiarUsuario($event)"
+    >
+      @for (u of usuarioService.usuarios(); track u.id) {
+        <option [value]="u.id">{{ u.nombre }} ({{ u.rol }})</option>
+      } @empty {
+        <option [value]="usuarioService.usuarioActual().id">
+          {{ usuarioService.usuarioActual().nombre }} ({{ usuarioService.usuarioActual().rol }})
+        </option>
+      }
+    </select>
+  </div>
+</header>

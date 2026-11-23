@@ -1,0 +1,95 @@
+<div class="mb-4">
+  <h1 class="h4 mb-1">Ubicaciones de Almacén</h1>
+  <p class="texto-suave small mb-0">Organiza los productos por zona, pasillo, estante o cámara fría.</p>
+</div>
+
+@if (aviso(); as a) {
+  <div
+    class="alert d-flex justify-content-between align-items-center"
+    [class.alert-success]="a.tipo === 'ok'"
+    [class.alert-danger]="a.tipo === 'error'"
+  >
+    <span>{{ a.texto }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="aviso.set(null)"></button>
+  </div>
+}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="kpi-card">
+      <div class="kpi-etiqueta">Ubicaciones activas</div>
+      <div class="kpi-valor">{{ activas() }}</div>
+      <div class="small texto-suave">De {{ ubicaciones().length }} registradas</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h2 class="h6 mb-3">Crear ubicación</h2>
+      <div class="mb-3">
+        <label class="form-label" for="codUb">Código *</label>
+        <input id="codUb" class="form-control" [(ngModel)]="codigo" placeholder="Ej. A-04" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nomUb">Nombre / Estante *</label>
+        <input id="nomUb" class="form-control" [(ngModel)]="nombre" placeholder="Ej. Conservas - Estante D" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="zonaUb">Zona</label>
+        <select id="zonaUb" class="form-select" [(ngModel)]="zona">
+          <option value="Almacén principal">Almacén principal</option>
+          <option value="Zona fría">Zona fría</option>
+          <option value="Reserva">Reserva</option>
+          <option value="Góndola tienda">Góndola tienda</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary w-100" (click)="crear()">Guardar ubicación</button>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h2 class="h6 mb-3">Ubicaciones existentes</h2>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Zona</th>
+              <th>Estado</th>
+              <th class="text-end">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of ubicaciones(); track u.id) {
+              <tr>
+                <td class="fw-semibold">{{ u.codigo }}</td>
+                <td>{{ u.nombre }}</td>
+                <td>{{ u.zona }}</td>
+                <td>
+                  @if (u.activa) {
+                    <span class="pill pill-ok">Activa</span>
+                  } @else {
+                    <span class="pill pill-neutral">Inactiva</span>
+                  }
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarEstado(u)">
+                    {{ u.activa ? 'Desactivar' : 'Activar' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center texto-suave py-4">Sin ubicaciones registradas</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

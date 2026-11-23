@@ -1,0 +1,87 @@
+<div class="mb-4">
+  <h1 class="h4 mb-1">Usuarios y Roles (RBAC)</h1>
+  <p class="texto-suave small mb-0">
+    Administra las cuentas del personal del minimarket y sus roles asignados.
+  </p>
+</div>
+
+@if (aviso(); as a) {
+  <div
+    class="alert d-flex justify-content-between align-items-center"
+    [class.alert-success]="a.tipo === 'ok'"
+    [class.alert-danger]="a.tipo === 'error'"
+  >
+    <span>{{ a.texto }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="aviso.set(null)"></button>
+  </div>
+}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h2 class="h6 mb-3">Registrar usuario</h2>
+      <div class="mb-3">
+        <label class="form-label" for="nomUsu">Nombre completo *</label>
+        <input id="nomUsu" class="form-control" [(ngModel)]="nombre" placeholder="Ej. Luis Solis" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="corUsu">Correo electrónico *</label>
+        <input id="corUsu" type="email" class="form-control" [(ngModel)]="correo" placeholder="usuario@sigev.pe" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rolUsu">Rol</label>
+        <select id="rolUsu" class="form-select" [(ngModel)]="rol">
+          <option value="DUENO">DUEÑO</option>
+          <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+          <option value="ALMACENERO">ALMACENERO</option>
+          <option value="CAJERO">CAJERO</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary w-100" (click)="crear()">Guardar usuario</button>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h2 class="h6 mb-3">Personal registrado ({{ usuarios().length }})</h2>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th class="text-end">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of usuarios(); track u.id) {
+              <tr>
+                <td class="fw-semibold">{{ u.nombre }}</td>
+                <td>{{ u.correo }}</td>
+                <td><span class="badge text-bg-light border">{{ u.rol }}</span></td>
+                <td>
+                  @if (u.activo) {
+                    <span class="pill pill-ok">Activo</span>
+                  } @else {
+                    <span class="pill pill-neutral">Inactivo</span>
+                  }
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarEstado(u)">
+                    {{ u.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center texto-suave py-4">Sin usuarios registrados</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

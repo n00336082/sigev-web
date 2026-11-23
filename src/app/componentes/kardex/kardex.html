@@ -1,0 +1,97 @@
+<div class="mb-4">
+  <h1 class="h4 mb-1">Kardex y Lista de Reposición</h1>
+  <p class="texto-suave small mb-0">
+    Historial inmutable de entradas, salidas FEFO, bajas y devoluciones con trazabilidad por usuario y fecha.
+  </p>
+</div>
+
+<div class="card p-4 mb-4">
+  <h2 class="h6 mb-3">Productos que requieren reposición ({{ reposicion().length }})</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Producto</th>
+          <th>Ubicación</th>
+          <th class="text-end">Stock vigente</th>
+          <th class="text-end">Stock mínimo</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of reposicion(); track p.id) {
+          <tr>
+            <td class="fw-semibold">{{ p.codigo }}</td>
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.ubicacionCodigo }}</td>
+            <td class="text-end fw-semibold text-danger">{{ p.stockVigente }}</td>
+            <td class="text-end">{{ p.stockMinimo }}</td>
+            <td><span class="pill pill-warn">Reponer</span></td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center texto-suave py-3">Todos los productos están sobre el stock mínimo</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="h6 mb-0">Historial de movimientos del Kardex ({{ movimientos().length }})</h2>
+    <select class="form-select" style="max-width: 230px" (change)="alCambiarTipo($event)">
+      <option value="">Todos los movimientos</option>
+      <option value="ENTRADA">Entradas</option>
+      <option value="VENTA">Ventas (FEFO)</option>
+      <option value="BAJA_VENCIMIENTO">Bajas por vencimiento</option>
+      <option value="BAJA_DANO">Bajas por daño</option>
+      <option value="DEVOLUCION">Devoluciones</option>
+    </select>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Fecha / Hora</th>
+          <th>Tipo</th>
+          <th>Producto</th>
+          <th>Lote</th>
+          <th class="text-end">Cantidad</th>
+          <th class="text-end">Stock resultante</th>
+          <th>Usuario</th>
+          <th>Observación</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of movimientos(); track m.id) {
+          <tr>
+            <td class="small">{{ m.fechaHora.replace('T', ' ').slice(0, 16) }}</td>
+            <td>
+              @if (m.tipo === 'ENTRADA' || m.tipo === 'DEVOLUCION') {
+                <span class="pill pill-ok">{{ m.tipo }}</span>
+              } @else if (m.tipo === 'VENTA') {
+                <span class="pill pill-neutral">{{ m.tipo }}</span>
+              } @else {
+                <span class="pill pill-no">{{ m.tipo }}</span>
+              }
+            </td>
+            <td class="fw-semibold">{{ m.producto.nombre }}</td>
+            <td>{{ m.lote ? m.lote.codigoLote : '-' }}</td>
+            <td class="text-end fw-semibold">{{ m.cantidad > 0 ? '+' + m.cantidad : m.cantidad }}</td>
+            <td class="text-end">{{ m.stockResultante }}</td>
+            <td class="small">{{ m.usuarioResponsable }}</td>
+            <td class="small texto-suave">{{ m.observacion }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="text-center texto-suave py-4">Sin movimientos en el Kardex</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
