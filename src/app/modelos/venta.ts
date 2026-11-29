@@ -11,6 +11,8 @@ export interface Venta {
   vuelto: number;
   usuarioResponsable: string;
   estado: string;
+  fechaDevolucion?: string | null;
+  motivoDevolucion?: string | null;
 }
 
 export interface DetalleVenta {

@@ -22,8 +22,8 @@ export class VentaService {
     return this.http.post<Venta>(`${API_URL}/ventas`, solicitud);
   }
 
-  registrarDevolucion(ventaId: number, usuario: string): Observable<Venta> {
-    const params = new HttpParams().set('usuario', usuario);
+  registrarDevolucion(ventaId: number, usuario: string, motivo: string): Observable<Venta> {
+    const params = new HttpParams().set('usuario', usuario).set('motivo', motivo);
     return this.http.post<Venta>(`${API_URL}/ventas/${ventaId}/devolucion`, null, { params });
   }
 }

@@ -6,32 +6,57 @@
 </div>
 
 <div class="card p-4 mb-4">
-  <h2 class="h6 mb-3">Productos que requieren reposición ({{ reposicion().length }})</h2>
-  <div class="table-responsive">
-    <table class="table table-sm table-hover mb-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Productos que requieren reposición</h2>
+      <div class="small texto-suave">{{ reposicion().length }} producto(s) por debajo del stock mínimo</div>
+    </div>
+    @if (reposicion().length > 0) {
+      <span class="pill pill-warn">{{ reposicion().length }} pendiente(s)</span>
+    } @else {
+      <span class="pill pill-ok">Stock en orden</span>
+    }
+  </div>
+  <div class="table-responsive tabla-kardex-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-kardex">
       <thead>
         <tr>
-          <th>Código</th>
+          <th class="text-nowrap">Código</th>
           <th>Producto</th>
-          <th>Ubicación</th>
-          <th class="text-end">Stock vigente</th>
-          <th class="text-end">Stock mínimo</th>
-          <th>Estado</th>
+          <th class="text-center">Ubicación</th>
+          <th class="text-center text-nowrap">Stock vigente</th>
+          <th class="text-center text-nowrap">Stock mínimo</th>
+          <th class="text-center">Estado</th>
         </tr>
       </thead>
       <tbody>
         @for (p of reposicion(); track p.id) {
           <tr>
-            <td class="fw-semibold">{{ p.codigo }}</td>
-            <td>{{ p.nombre }}</td>
-            <td>{{ p.ubicacionCodigo }}</td>
-            <td class="text-end fw-semibold text-danger">{{ p.stockVigente }}</td>
-            <td class="text-end">{{ p.stockMinimo }}</td>
-            <td><span class="pill pill-warn">Reponer</span></td>
+            <td class="text-nowrap">
+              <span class="chip-lote">{{ p.codigo }}</span>
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">{{ p.nombre }}</div>
+              <div class="small texto-suave">{{ p.categoria }} · {{ p.unidadMedida }}</div>
+            </td>
+            <td class="text-center text-nowrap text-dark">
+              <i class="bi bi-geo-alt texto-suave me-1"></i>{{ p.ubicacionCodigo }}
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-bold text-danger">{{ p.stockVigente }}</span>
+              <span class="small texto-suave ms-1">u.</span>
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-semibold text-dark">{{ p.stockMinimo }}</span>
+              <span class="small texto-suave ms-1">u.</span>
+            </td>
+            <td class="text-center text-nowrap">
+              <span class="pill pill-warn">Reponer</span>
+            </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="text-center texto-suave py-3">Todos los productos están sobre el stock mínimo</td>
+            <td colspan="6" class="text-center texto-suave py-4">Todos los productos están sobre el stock mínimo</td>
           </tr>
         }
       </tbody>
@@ -40,51 +65,96 @@
 </div>
 
 <div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="h6 mb-0">Historial de movimientos del Kardex ({{ movimientos().length }})</h2>
-    <select class="form-select" style="max-width: 230px" (change)="alCambiarTipo($event)">
-      <option value="">Todos los movimientos</option>
-      <option value="ENTRADA">Entradas</option>
-      <option value="VENTA">Ventas (FEFO)</option>
-      <option value="BAJA_VENCIMIENTO">Bajas por vencimiento</option>
-      <option value="BAJA_DANO">Bajas por daño</option>
-      <option value="DEVOLUCION">Devoluciones</option>
-    </select>
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Historial de movimientos del Kardex</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} movimiento(s) registrado(s)</div>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2 control-grupo">
+        <label class="small texto-suave text-nowrap mb-0" for="kardexPorPagina">Mostrar</label>
+        <select
+          id="kardexPorPagina"
+          class="form-select form-select-sm w-auto select-kardex"
+          (change)="alCambiarTamano($event)"
+        >
+          @for (opcion of opcionesPorPagina; track opcion) {
+            <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+          }
+        </select>
+        <span class="small texto-suave text-nowrap">por página</span>
+      </div>
+      <div class="separador-toolbar d-none d-sm-block"></div>
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-funnel texto-suave small"></i>
+        <select class="form-select form-select-sm w-auto select-kardex" (change)="alCambiarTipo($event)">
+          <option value="">Todos los movimientos</option>
+          <option value="ENTRADA">Entradas</option>
+          <option value="VENTA">Ventas (FEFO)</option>
+          <option value="BAJA_VENCIMIENTO">Bajas por vencimiento</option>
+          <option value="BAJA_DANO">Bajas por daño</option>
+          <option value="DEVOLUCION">Devoluciones</option>
+        </select>
+      </div>
+    </div>
   </div>
 
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="table-responsive tabla-kardex-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-kardex">
       <thead>
         <tr>
-          <th>Fecha / Hora</th>
-          <th>Tipo</th>
+          <th class="text-nowrap">Fecha / Hora</th>
+          <th class="text-center">Tipo</th>
           <th>Producto</th>
-          <th>Lote</th>
-          <th class="text-end">Cantidad</th>
-          <th class="text-end">Stock resultante</th>
+          <th class="text-center">Lote</th>
+          <th class="text-center">Cantidad</th>
+          <th class="text-center text-nowrap">Stock resultante</th>
           <th>Usuario</th>
           <th>Observación</th>
         </tr>
       </thead>
       <tbody>
-        @for (m of movimientos(); track m.id) {
+        @for (m of movimientosPaginados(); track m.id) {
           <tr>
-            <td class="small">{{ m.fechaHora.replace('T', ' ').slice(0, 16) }}</td>
-            <td>
-              @if (m.tipo === 'ENTRADA' || m.tipo === 'DEVOLUCION') {
-                <span class="pill pill-ok">{{ m.tipo }}</span>
+            <td class="small texto-suave text-nowrap cel-num">{{ formatearFechaHora(m.fechaHora) }}</td>
+            <td class="text-center text-nowrap">
+              @if (m.tipo === 'ENTRADA') {
+                <span class="pill pill-ok">Entrada</span>
+              } @else if (m.tipo === 'DEVOLUCION') {
+                <span class="pill pill-ok">Devolución</span>
               } @else if (m.tipo === 'VENTA') {
-                <span class="pill pill-neutral">{{ m.tipo }}</span>
+                <span class="pill pill-neutral">Venta</span>
+              } @else if (m.tipo === 'BAJA_VENCIMIENTO') {
+                <span class="pill pill-no">Baja venc.</span>
               } @else {
-                <span class="pill pill-no">{{ m.tipo }}</span>
+                <span class="pill pill-no">Baja daño</span>
               }
             </td>
-            <td class="fw-semibold">{{ m.producto.nombre }}</td>
-            <td>{{ m.lote ? m.lote.codigoLote : '-' }}</td>
-            <td class="text-end fw-semibold">{{ m.cantidad > 0 ? '+' + m.cantidad : m.cantidad }}</td>
-            <td class="text-end">{{ m.stockResultante }}</td>
-            <td class="small">{{ m.usuarioResponsable }}</td>
-            <td class="small texto-suave">{{ m.observacion }}</td>
+            <td class="fw-semibold text-dark">{{ m.producto.nombre }}</td>
+            <td class="text-center text-nowrap">
+              @if (m.lote) {
+                <span class="chip-lote">{{ m.lote.codigoLote }}</span>
+              } @else {
+                <span class="texto-suave">-</span>
+              }
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span
+                class="fw-bold"
+                [class.text-success]="m.cantidad > 0"
+                [class.text-danger]="m.cantidad < 0"
+              >
+                {{ m.cantidad > 0 ? '+' + m.cantidad : m.cantidad }}
+              </span>
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-semibold text-dark">{{ m.stockResultante }}</span>
+              <span class="small texto-suave ms-1">u.</span>
+            </td>
+            <td class="small text-nowrap text-dark">
+              <i class="bi bi-person texto-suave me-1"></i>{{ m.usuarioResponsable }}
+            </td>
+            <td class="small texto-suave cel-observacion">{{ m.observacion }}</td>
           </tr>
         } @empty {
           <tr>
@@ -93,5 +163,69 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación del Kardex">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>

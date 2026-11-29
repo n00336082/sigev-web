@@ -1,7 +1,7 @@
 <div class="mb-4">
   <h1 class="h4 mb-1">Punto de Venta y Facturas</h1>
   <p class="texto-suave small mb-0">
-    Solo se muestran unidades vigentes (los lotes vencidos están bloqueados). Al confirmar se aplica salida FEFO automática y se registra en el Kardex.
+    Solo se muestran unidades vigentes (los lotes vencidos están bloqueados).
   </p>
 </div>
 
@@ -20,48 +20,66 @@
   <div class="col-lg-7">
     <div class="card p-4 h-100">
       <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
-        <h2 class="h6 mb-0">Agregar productos</h2>
-        <input
-          type="search"
-          class="form-control"
-          style="max-width: 260px"
-          placeholder="Buscar por código o nombre..."
-          (input)="alBuscar($event)"
-        />
+        <div>
+          <h2 class="h6 mb-0">Agregar productos</h2>
+          <span class="small texto-suave">{{ productos().length }} producto(s) en catálogo</span>
+        </div>
+        <div class="input-group" style="max-width: 310px">
+          <span class="input-group-text bg-white border-end-0 text-muted">
+            <i class="bi bi-search"></i>
+          </span>
+          <input
+            type="search"
+            class="form-control border-start-0 ps-0"
+            placeholder="Buscar por código o nombre..."
+            (input)="alBuscar($event)"
+          />
+        </div>
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive lista-productos-ventas">
         <table class="table table-hover mb-0">
           <thead>
             <tr>
               <th>Producto</th>
-              <th class="text-end">Disponible vigente</th>
+              <th class="text-center">Disponible vigente</th>
               <th class="text-end">Precio (S/)</th>
-              <th class="text-end">Agregar</th>
+              <th class="text-center">Acción</th>
             </tr>
           </thead>
           <tbody>
             @for (p of productos(); track p.id) {
-              <tr>
+              <tr [class.fila-sin-stock]="p.stockVigente <= 0">
                 <td>
                   <div class="fw-semibold">{{ p.nombre }}</div>
-                  <div class="small texto-suave">{{ p.codigo }} · {{ p.categoria }}</div>
+                  <div class="mt-1">
+                    <span class="codigo-chip">{{ p.codigo }}</span>
+                    <span class="small texto-suave ms-2">{{ p.categoria }}</span>
+                  </div>
                 </td>
-                <td class="text-end">
-                  <span class="fw-semibold">{{ p.stockVigente }} u.</span>
+                <td class="text-center text-nowrap">
+                  @if (p.stockVigente <= 0) {
+                    <span class="pill pill-no">Sin stock</span>
+                  } @else if (p.bajoMinimo) {
+                    <span class="pill pill-warn">{{ p.stockVigente }} u.</span>
+                  } @else {
+                    <span class="pill pill-ok">{{ p.stockVigente }} u.</span>
+                  }
                   @if (p.stockVencido > 0) {
-                    <div class="small text-danger">{{ p.stockVencido }} bloqueadas</div>
+                    <div class="small text-danger mt-1">{{ p.stockVencido }} bloqueadas</div>
                   }
                 </td>
-                <td class="text-end">S/ {{ p.precioVenta.toFixed(2) }}</td>
-                <td class="text-end">
+                <td class="text-end text-nowrap precio-producto">S/ {{ p.precioVenta.toFixed(2) }}</td>
+                <td class="text-center text-nowrap">
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-dark"
+                    class="btn btn-sm"
+                    [class.btn-primary]="p.stockVigente > 0"
+                    [class.btn-outline-secondary]="p.stockVigente <= 0"
                     [disabled]="p.stockVigente <= 0"
                     (click)="agregar(p)"
                   >
-                    + Agregar
+                    <i class="bi bi-cart-plus me-1"></i>Agregar
                   </button>
                 </td>
               </tr>
@@ -77,9 +95,12 @@
   </div>
 
   <div class="col-lg-5">
-    <div class="card p-4 h-100">
+    <div class="card p-4 h-100 d-flex flex-column">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h6 mb-0">Venta actual</h2>
+        <div>
+          <h2 class="h6 mb-0">Venta actual</h2>
+          <span class="small texto-suave">{{ carrito().length }} producto(s) en carrito</span>
+        </div>
         <span class="badge text-bg-light border">Cobro</span>
       </div>
 
@@ -88,44 +109,72 @@
         <input id="clienteVenta" class="form-control form-control-sm" [(ngModel)]="cliente" />
       </div>
 
-      <div class="border-top border-bottom py-2 mb-3">
+      <div class="lista-carrito mb-3">
         @for (item of carrito(); track item.producto.id) {
-          <div class="d-flex justify-content-between align-items-center py-2">
-            <div>
-              <div class="fw-semibold small">{{ item.producto.nombre }}</div>
+          <div class="fila-carrito">
+            <div class="info-carrito">
+              <div class="fw-semibold small text-truncate">{{ item.producto.nombre }}</div>
               <div class="small texto-suave">S/ {{ item.producto.precioVenta.toFixed(2) }} c/u</div>
             </div>
-            <div class="d-flex align-items-center gap-2">
-              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarCantidad(item.producto.id, -1)">-</button>
-              <span class="fw-semibold">{{ item.cantidad }}</span>
-              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarCantidad(item.producto.id, 1)">+</button>
-              <span class="fw-semibold ms-2">S/ {{ (item.producto.precioVenta * item.cantidad).toFixed(2) }}</span>
+            <div class="controles-carrito">
+              <div class="selector-cantidad">
+                <button type="button" class="btn-cant" (click)="cambiarCantidad(item.producto.id, -1)">-</button>
+                <span class="valor-cant">{{ item.cantidad }}</span>
+                <button type="button" class="btn-cant" (click)="cambiarCantidad(item.producto.id, 1)">+</button>
+              </div>
+              <span class="precio-carrito">S/ {{ (item.producto.precioVenta * item.cantidad).toFixed(2) }}</span>
             </div>
           </div>
         } @empty {
-          <p class="small texto-suave text-center my-3">Carrito vacío. Selecciona productos de la lista.</p>
+          <p class="small texto-suave text-center my-4">Carrito vacío. Selecciona productos de la lista.</p>
         }
       </div>
 
-      <div class="small d-flex justify-content-between mb-1">
-        <span class="texto-suave">Subtotal</span>
-        <span>S/ {{ subtotal().toFixed(2) }}</span>
-      </div>
-      <div class="small d-flex justify-content-between mb-2">
-        <span class="texto-suave">IGV (18%)</span>
-        <span>S/ {{ igv().toFixed(2) }}</span>
-      </div>
-      <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
-        <span>Total</span>
-        <span>S/ {{ total().toFixed(2) }}</span>
+      <div class="resumen-totales mb-3">
+        <div class="small d-flex justify-content-between mb-1">
+          <span class="texto-suave">Subtotal</span>
+          <span>S/ {{ subtotal().toFixed(2) }}</span>
+        </div>
+        <div class="small d-flex justify-content-between">
+          <span class="texto-suave">IGV (18%)</span>
+          <span>S/ {{ igv().toFixed(2) }}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center fw-bold fs-5 total-final">
+          <span>Total</span>
+          <span>S/ {{ total().toFixed(2) }}</span>
+        </div>
       </div>
 
       <div class="mb-3">
-        <label class="form-label d-block">Método de pago (simulado)</label>
+        <label class="form-label d-block">Método de pago</label>
         <div class="btn-group w-100" role="group">
-          <button type="button" class="btn btn-sm" [class.btn-dark]="metodoPago() === 'EFECTIVO'" [class.btn-outline-secondary]="metodoPago() !== 'EFECTIVO'" (click)="metodoPago.set('EFECTIVO')">Efectivo</button>
-          <button type="button" class="btn btn-sm" [class.btn-dark]="metodoPago() === 'TARJETA'" [class.btn-outline-secondary]="metodoPago() !== 'TARJETA'" (click)="metodoPago.set('TARJETA')">Tarjeta</button>
-          <button type="button" class="btn btn-sm" [class.btn-dark]="metodoPago() === 'TRANSFERENCIA'" [class.btn-outline-secondary]="metodoPago() !== 'TRANSFERENCIA'" (click)="metodoPago.set('TRANSFERENCIA')">Transferencia</button>
+          <button
+            type="button"
+            class="btn btn-sm py-2"
+            [class.btn-dark]="metodoPago() === 'EFECTIVO'"
+            [class.btn-outline-secondary]="metodoPago() !== 'EFECTIVO'"
+            (click)="metodoPago.set('EFECTIVO')"
+          >
+            <i class="bi bi-cash-coin me-1"></i>Efectivo
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm py-2"
+            [class.btn-dark]="metodoPago() === 'TARJETA'"
+            [class.btn-outline-secondary]="metodoPago() !== 'TARJETA'"
+            (click)="metodoPago.set('TARJETA')"
+          >
+            <i class="bi bi-credit-card me-1"></i>Tarjeta
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm py-2"
+            [class.btn-dark]="metodoPago() === 'PAGO_QR'"
+            [class.btn-outline-secondary]="metodoPago() !== 'PAGO_QR'"
+            (click)="metodoPago.set('PAGO_QR')"
+          >
+            <i class="bi bi-qr-code me-1"></i>Pago con QR
+          </button>
         </div>
       </div>
 
@@ -142,38 +191,83 @@
         </div>
       }
 
-      <button type="button" class="btn btn-primary w-100 py-2" [disabled]="carrito().length === 0" (click)="cobrarSimulado()">
-        Confirmar cobro simulado (S/ {{ total().toFixed(2) }})
+      @if (metodoPago() === 'PAGO_QR') {
+        <div class="caja-qr mb-3">
+          <svg viewBox="0 0 21 21" class="imagen-qr" role="img" aria-label="Código QR de ejemplo">
+            <rect width="21" height="21" fill="#ffffff" />
+            <path
+              fill="#111827"
+              d="M1,1 h7 v7 h-7 z M2,2 v5 h5 v-5 z M3,3 h3 v3 h-3 z
+                 M13,1 h7 v7 h-7 z M14,2 v5 h5 v-5 z M15,3 h3 v3 h-3 z
+                 M1,13 h7 v7 h-7 z M2,14 v5 h5 v-5 z M3,15 h3 v3 h-3 z
+                 M9,2 h1 v2 h-1 z M11,1 h1 v1 h-1 z M10,4 h2 v1 h-2 z
+                 M9,6 h1 v2 h-1 z M11,7 h1 v2 h-1 z M2,9 h2 v1 h-2 z
+                 M5,9 h3 v1 h-3 z M9,9 h3 v3 h-3 z M13,9 h2 v1 h-2 z
+                 M16,9 h2 v2 h-2 z M19,9 h1 v3 h-1 z M1,11 h2 v1 h-2 z
+                 M4,11 h2 v1 h-2 z M7,11 h1 v1 h-1 z M13,11 h2 v2 h-2 z
+                 M16,12 h2 v1 h-2 z M9,13 h1 v2 h-1 z M11,13 h2 v1 h-2 z
+                 M14,14 h3 v1 h-3 z M18,14 h2 v2 h-2 z M9,16 h2 v2 h-2 z
+                 M12,15 h1 v3 h-1 z M14,16 h2 v2 h-2 z M17,17 h2 v2 h-2 z
+                 M9,19 h3 v1 h-3 z M13,19 h2 v1 h-2 z M16,19 h1 v1 h-1 z"
+            />
+          </svg>
+          <div class="small fw-semibold mt-2">Escanea para pagar con QR (Yape / Plin)</div>
+          <div class="small texto-suave">Monto a cancelar: S/ {{ total().toFixed(2) }}</div>
+        </div>
+      }
+
+      <button type="button" class="btn btn-primary w-100 py-2 mt-auto" [disabled]="carrito().length === 0" (click)="cobrarSimulado()">
+        <i class="bi bi-check-circle me-1"></i>Cobrar S/ {{ total().toFixed(2) }}
       </button>
     </div>
   </div>
 </div>
 
 @if (ventaDetalle(); as vd) {
-  <div class="card p-4 mb-4 border-primary">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="h6 mb-0">Detalle de comprobante {{ vd.numeroComprobante }} (Trazabilidad FEFO)</h2>
+  <div class="card p-4 mb-4 panel-detalle">
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="badge-fefo">
+            <i class="bi bi-layers me-1"></i>Trazabilidad FEFO
+          </span>
+          <h2 class="h6 fw-bold mb-0">Comprobante {{ vd.numeroComprobante }}</h2>
+        </div>
+        <div class="small texto-suave mt-1">
+          Lotes descontados automáticamente por fecha de vencimiento más próxima.
+        </div>
+      </div>
       <button type="button" class="btn-close" aria-label="Cerrar" (click)="ventaDetalle.set(null)"></button>
     </div>
-    <div class="table-responsive">
-      <table class="table table-sm mb-0">
+
+    <div class="table-responsive tabla-ventas-wrap">
+      <table class="table table-hover align-middle mb-0 tabla-ventas">
         <thead>
           <tr>
             <th>Producto</th>
-            <th>Lote descontado (FEFO)</th>
-            <th>Vencimiento</th>
-            <th class="text-end">Cantidad</th>
-            <th class="text-end">Subtotal</th>
+            <th class="text-center text-nowrap">Lote descontado (FEFO)</th>
+            <th class="text-center">Vencimiento</th>
+            <th class="text-center">Cantidad</th>
+            <th class="text-center">Subtotal</th>
           </tr>
         </thead>
         <tbody>
           @for (d of detalles(); track d.id) {
             <tr>
-              <td>{{ d.producto.nombre }}</td>
-              <td class="fw-semibold">{{ d.lote.codigoLote }}</td>
-              <td>{{ d.lote.fechaVencimiento }}</td>
-              <td class="text-end">{{ d.cantidad }}</td>
-              <td class="text-end">S/ {{ d.subtotal.toFixed(2) }}</td>
+              <td class="fw-semibold text-dark">{{ d.producto.nombre }}</td>
+              <td class="text-center text-nowrap">
+                <span class="codigo-chip">{{ d.lote.codigoLote }}</span>
+              </td>
+              <td class="text-center small texto-suave text-nowrap cel-num">
+                {{ formatearFecha(d.lote.fechaVencimiento) }}
+              </td>
+              <td class="text-center text-nowrap cel-num">
+                <span class="fw-semibold text-dark">{{ d.cantidad }}</span>
+                <span class="small texto-suave ms-1">u.</span>
+              </td>
+              <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+                S/ {{ d.subtotal.toFixed(2) }}
+              </td>
             </tr>
           }
         </tbody>
@@ -182,41 +276,153 @@
   </div>
 }
 
+@if (ventaDevolucion(); as vdev) {
+  <div class="card p-4 mb-4 panel-devolucion">
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="badge-dev">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Confirmar devolución
+          </span>
+          <h2 class="h6 fw-bold mb-0">Comprobante {{ vdev.numeroComprobante }}</h2>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap small texto-suave mt-2">
+          <span>
+            <i class="bi bi-person me-1"></i>{{ vdev.cliente }}
+          </span>
+          <span>
+            <i class="bi bi-calendar3 me-1"></i>{{ formatearFechaHora(vdev.fechaHora) }}
+          </span>
+          <span>
+            Total: <strong class="text-dark">S/ {{ vdev.total.toFixed(2) }}</strong>
+          </span>
+        </div>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="cancelarDevolucion()"></button>
+    </div>
+
+    <div class="row g-3 align-items-end">
+      <div [class.col-md-5]="motivoDevolucionSeleccionado === 'Otros motivos'" [class.col-md-8]="motivoDevolucionSeleccionado !== 'Otros motivos'">
+        <label class="form-label etiqueta-campo" for="motivoDev">Motivo de la devolución *</label>
+        <select id="motivoDev" class="form-select campo-dev" [(ngModel)]="motivoDevolucionSeleccionado">
+          @for (mot of motivosDevolucion; track mot) {
+            <option [value]="mot">{{ mot }}</option>
+          }
+        </select>
+      </div>
+
+      @if (motivoDevolucionSeleccionado === 'Otros motivos') {
+        <div class="col-md-4">
+          <label class="form-label etiqueta-campo" for="otroMotivoDev">Especificar motivo *</label>
+          <input
+            id="otroMotivoDev"
+            class="form-control campo-dev"
+            maxlength="250"
+            [(ngModel)]="otroMotivoDevolucion"
+            placeholder="Describe el motivo de la devolución"
+          />
+        </div>
+      }
+
+      <div [class.col-md-3]="motivoDevolucionSeleccionado === 'Otros motivos'" [class.col-md-4]="motivoDevolucionSeleccionado !== 'Otros motivos'" class="d-flex gap-2">
+        <button type="button" class="btn btn-danger fw-semibold w-100 btn-confirmar-dev" (click)="confirmarDevolucion()">
+          <i class="bi bi-check-circle me-1"></i>Confirmar devolución
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-cancelar-dev"
+          (click)="cancelarDevolucion()"
+          title="Cancelar"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
 <div class="card p-4">
-  <h2 class="h6 mb-3">Comprobantes / Facturas emitidas ({{ ventas().length }})</h2>
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Comprobantes / Facturas emitidas</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} comprobante(s) registrado(s)</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="small texto-suave text-nowrap mb-0" for="venPorPagina">Mostrar</label>
+      <select
+        id="venPorPagina"
+        class="form-select form-select-sm w-auto select-paginacion"
+        (change)="alCambiarTamano($event)"
+      >
+        @for (opcion of opcionesPorPagina; track opcion) {
+          <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+        }
+      </select>
+      <span class="small texto-suave text-nowrap">por página</span>
+    </div>
+  </div>
+
+  <div class="table-responsive tabla-ventas-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-ventas">
       <thead>
         <tr>
-          <th>Comprobante</th>
-          <th>Fecha / Hora</th>
+          <th class="text-nowrap">Comprobante</th>
+          <th class="text-nowrap">Fecha / Hora</th>
           <th>Cliente</th>
-          <th>Pago</th>
-          <th class="text-end">Total (S/)</th>
-          <th>Estado</th>
-          <th class="text-end">Acciones</th>
+          <th class="text-center">Pago</th>
+          <th class="text-center text-nowrap">Total (S/)</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">Acciones</th>
         </tr>
       </thead>
       <tbody>
-        @for (v of ventas(); track v.id) {
+        @for (v of ventasPaginadas(); track v.id) {
           <tr>
-            <td class="fw-semibold">{{ v.numeroComprobante }}</td>
-            <td class="small">{{ v.fechaHora.replace('T', ' ').slice(0, 16) }}</td>
-            <td>{{ v.cliente }}</td>
-            <td>{{ v.metodoPago }}</td>
-            <td class="text-end fw-semibold">S/ {{ v.total.toFixed(2) }}</td>
-            <td>
+            <td class="text-nowrap">
+              <span class="codigo-chip">{{ v.numeroComprobante }}</span>
+            </td>
+            <td class="small texto-suave text-nowrap cel-num">{{ formatearFechaHora(v.fechaHora) }}</td>
+            <td class="fw-semibold text-dark text-nowrap">
+              <i class="bi bi-person texto-suave me-1"></i>{{ v.cliente }}
+            </td>
+            <td class="text-center text-nowrap">
+              <span class="chip-pago">
+                @if (v.metodoPago === 'EFECTIVO') {
+                  Efectivo
+                } @else if (v.metodoPago === 'TARJETA') {
+                  Tarjeta
+                } @else {
+                  Pago con QR
+                }
+              </span>
+            </td>
+            <td class="text-center fw-bold text-dark text-nowrap cel-num">
+              S/ {{ v.total.toFixed(2) }}
+            </td>
+            <td class="text-center text-nowrap">
               @if (v.estado === 'COMPLETADA') {
                 <span class="pill pill-ok">Completada</span>
               } @else {
                 <span class="pill pill-no">Devuelta</span>
               }
             </td>
-            <td class="text-end">
-              <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="verDetalle(v)">Ver lotes</button>
-              @if (v.estado === 'COMPLETADA') {
-                <button type="button" class="btn btn-sm btn-outline-danger" (click)="devolver(v)">Devolver</button>
-              }
+            <td class="text-center text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-tabla" (click)="verDetalle(v)">
+                  <i class="bi bi-list-ul me-1"></i>Ver lotes
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary btn-tabla" (click)="imprimirVoucher(v)">
+                  <i class="bi bi-printer me-1"></i>Imprimir
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger btn-tabla"
+                  [disabled]="v.estado !== 'COMPLETADA' || !esDeHoy(v.fechaHora)"
+                  (click)="abrirDevolucion(v)"
+                >
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Devolver
+                </button>
+              </div>
             </td>
           </tr>
         } @empty {
@@ -226,5 +432,69 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación de comprobantes">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>

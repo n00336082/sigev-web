@@ -10,4 +10,7 @@ export interface ResumenReporte {
   costoExpuestoVencidos: number;
   costoTotalMermas: number;
   lotesPorVencer: number;
+  costoVentas: number;
+  gananciaBruta: number;
+  gananciaNeta: number;
 }

@@ -26,6 +26,14 @@ export class InventarioService {
     return this.http.post<Lote>(`${API_URL}/inventario/bajas`, solicitud);
   }
 
+  actualizarLote(id: number, solicitud: EntradaLoteSolicitud): Observable<Lote> {
+    return this.http.put<Lote>(`${API_URL}/inventario/lotes/${id}`, solicitud);
+  }
+
+  eliminarLote(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/inventario/lotes/${id}`);
+  }
+
   listarKardex(tipo: string = ''): Observable<MovimientoKardex[]> {
     let params = new HttpParams();
     if (tipo) {

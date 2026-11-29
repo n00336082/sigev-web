@@ -1,9 +1,247 @@
-<div class="mb-4">
-  <h1 class="h4 mb-1">Pedidos a Proveedores</h1>
-  <p class="texto-suave small mb-0">
-    Gestiona solicitudes de reposición, precio proveedor, tipo de crédito y entregas parciales o totales.
-  </p>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 mb-1">Pedidos a Proveedores</h1>
+    <p class="texto-suave small mb-0">
+      Gestiona solicitudes de reposición, precio proveedor, tipo de crédito y entregas parciales o totales.
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <button
+      type="button"
+      class="btn btn-proveedores"
+      [class.activo]="mostrarProveedores()"
+      (click)="alternarProveedores()"
+    >
+      <i class="bi bi-building me-1"></i>
+      {{ mostrarProveedores() ? 'Ocultar proveedores' : 'Gestionar proveedores' }}
+      <span class="badge-conteo-prov ms-1">{{ proveedores().length }}</span>
+    </button>
+    <button type="button" class="btn btn-warning text-dark" (click)="alternarReposicion()">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      {{ mostrarReposicion() ? 'Ocultar productos por reponer' : 'Ver productos que requieren reposición' }}
+      <span class="badge text-bg-dark ms-1">{{ reposicion().length }}</span>
+    </button>
+  </div>
 </div>
+
+@if (mostrarProveedores()) {
+  <div class="card p-4 mb-4 panel-proveedores">
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="h6 fw-bold mb-0">Registro y listado de proveedores</h2>
+          <span class="pill pill-ok">{{ proveedores().length }} registrado(s)</span>
+        </div>
+        <p class="small texto-suave mb-0 mt-1">
+          Registra proveedores con su Razón Social y RUC (11 dígitos) para seleccionarlos en tus pedidos de reposición.
+        </p>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="mostrarProveedores.set(false)"></button>
+    </div>
+
+    <div class="row g-3 align-items-end mb-4">
+      <div class="col-md-3">
+        <label class="form-label etiqueta-campo" for="rucProv">RUC (11 dígitos) *</label>
+        <input
+          id="rucProv"
+          class="form-control campo-pedido cel-num"
+          maxlength="11"
+          [(ngModel)]="rucProveedor"
+          placeholder="Ej. 20512345678"
+        />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label etiqueta-campo" for="razonProv">Razón social *</label>
+        <input
+          id="razonProv"
+          class="form-control campo-pedido"
+          [(ngModel)]="razonSocialProveedor"
+          placeholder="Ej. Distribuidora Central SAC"
+        />
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="button" class="btn btn-primary w-100 fw-semibold btn-emitir" (click)="guardarProveedor()">
+          <i class="bi bi-floppy me-1"></i>
+          {{ editandoProveedorId() !== null ? 'Guardar cambios' : 'Registrar proveedor' }}
+        </button>
+        @if (editandoProveedorId() !== null) {
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-cancelar-rec"
+            (click)="cancelarEdicionProveedor()"
+            title="Cancelar edición"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="table-responsive tabla-pedidos-wrap">
+      <table class="table table-hover align-middle mb-0 tabla-pedidos">
+        <thead>
+          <tr>
+            <th class="text-nowrap">RUC</th>
+            <th>Razón social</th>
+            <th class="text-center">Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (prov of proveedores(); track prov.id) {
+            <tr>
+              <td class="text-nowrap cel-num">
+                <span class="codigo-chip">{{ prov.ruc }}</span>
+              </td>
+              <td class="fw-semibold text-dark">
+                <i class="bi bi-building texto-suave me-1"></i>{{ prov.razonSocial }}
+                @if (esProveedorProtegido(prov)) {
+                  <span class="chip-credito ms-2">Principal</span>
+                }
+              </td>
+              <td class="text-center text-nowrap">
+                @if (prov.activo) {
+                  <span class="pill pill-ok">Activo</span>
+                } @else {
+                  <span class="pill pill-neutral">Inactivo</span>
+                }
+              </td>
+              <td class="text-center text-nowrap">
+                <div class="d-inline-flex align-items-center gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary btn-tabla"
+                    [disabled]="!prov.activo"
+                    (click)="seleccionarProveedor(prov)"
+                  >
+                    <i class="bi bi-arrow-down-circle me-1"></i>Seleccionar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning text-dark btn-tabla"
+                    (click)="editarProveedor(prov)"
+                  >
+                    <i class="bi bi-pencil-square me-1"></i>Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-tabla"
+                    [class.btn-secondary]="prov.activo"
+                    [class.btn-success]="!prov.activo"
+                    [disabled]="!puedeDesactivarProveedor(prov)"
+                    [title]="
+                      !puedeDesactivarProveedor(prov)
+                        ? 'Proveedor principal protegido o único proveedor activo'
+                        : ''
+                    "
+                    (click)="alternarEstadoProveedor(prov)"
+                  >
+                    <i class="bi me-1" [class.bi-slash-circle]="prov.activo" [class.bi-check-circle]="!prov.activo"></i>
+                    {{ prov.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger btn-tabla"
+                    [disabled]="!puedeEliminarProveedor(prov)"
+                    [title]="
+                      !puedeEliminarProveedor(prov)
+                        ? 'Proveedor principal protegido o único proveedor registrado'
+                        : ''
+                    "
+                    (click)="eliminarProveedor(prov)"
+                  >
+                    <i class="bi bi-trash me-1"></i>Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="text-center texto-suave py-4">No hay proveedores registrados</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (mostrarReposicion()) {
+  <div class="card p-4 mb-4 panel-reposicion">
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="h6 fw-bold mb-0">Productos que requieren reposición</h2>
+          <span class="pill pill-warn">{{ reposicion().length }} pendiente(s)</span>
+        </div>
+        <p class="small texto-suave mb-0 mt-1">
+          Selecciona un producto para cargar su información automáticamente en el formulario de nuevo pedido.
+        </p>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="mostrarReposicion.set(false)"></button>
+    </div>
+
+    <div class="table-responsive tabla-pedidos-wrap">
+      <table class="table table-hover align-middle mb-0 tabla-pedidos tabla-reposicion">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="text-center">Ubicación</th>
+            <th class="text-center text-nowrap">Stock / Mínimo</th>
+            <th class="text-center text-nowrap">Pedido en curso</th>
+            <th class="text-center">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of reposicion(); track p.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold text-dark">{{ p.nombre }}</div>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <span class="codigo-chip">{{ p.codigo }}</span>
+                  <span class="small texto-suave">{{ p.categoria }}</span>
+                </div>
+              </td>
+              <td class="text-center text-nowrap">
+                <span class="d-inline-flex align-items-center gap-1 small fw-semibold text-dark">
+                  <i class="bi bi-geo-alt texto-suave"></i>{{ p.ubicacionCodigo }}
+                </span>
+              </td>
+              <td class="text-center text-nowrap cel-num">
+                <span class="fw-bold text-danger">{{ p.stockVigente }}</span>
+                <span class="small texto-suave"> / {{ p.stockMinimo }} u.</span>
+              </td>
+              <td class="text-center text-nowrap">
+                @if (cantidadPendienteIngreso(p.id) > 0) {
+                  <span class="aviso-ingreso">
+                    <i class="bi bi-truck"></i>
+                    <span>Pedido en camino <strong>({{ cantidadPendienteIngreso(p.id) }} u.)</strong></span>
+                  </span>
+                } @else {
+                  <span class="pill pill-neutral">Sin pedido</span>
+                }
+              </td>
+              <td class="text-center text-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary btn-accion-repo"
+                  (click)="seleccionarParaReposicion(p)"
+                >
+                  <i class="bi bi-arrow-down-circle"></i>
+                  <span>Seleccionar</span>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center texto-suave py-4">No hay productos por debajo del stock mínimo</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
 
 @if (aviso(); as a) {
   <div
@@ -17,71 +255,292 @@
 }
 
 <div class="card p-4 mb-4">
-  <h2 class="h6 mb-3">Nuevo pedido de reposición</h2>
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-0">
+        {{ editandoId() !== null ? 'Editar pedido de reposición' : 'Nuevo pedido de reposición' }}
+      </h2>
+      <div class="small texto-suave">
+        Registra el producto, proveedor, precio unitario pactado y condiciones de crédito.
+      </div>
+    </div>
+    @if (editandoId() !== null) {
+      <span class="pill pill-warn">Editando pedido #{{ editandoId() }}</span>
+    }
+  </div>
+
   <div class="row g-3">
-    <div class="col-md-3">
-      <label class="form-label" for="precioProv">Precio proveedor (S/)</label>
-      <input id="precioProv" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="precioProveedor" />
-    </div>
-    <div class="col-md-3">
-      <label class="form-label" for="creditoProv">Tipo de crédito</label>
-      <select id="creditoProv" class="form-select" [(ngModel)]="tipoCredito">
-        <option value="CONTADO">Al contado</option>
-        <option value="PLAZOS">Depósito en plazos</option>
-      </select>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label" for="provNombre">Proveedor *</label>
-      <input id="provNombre" class="form-control" [(ngModel)]="proveedor" placeholder="Ej. Distribuidora Central SAC" />
-    </div>
-    <div class="col-md-3">
-      <label class="form-label" for="prodPed">Producto *</label>
-      <select id="prodPed" class="form-select" [(ngModel)]="productoId">
+    <div class="col-md-4">
+      <label class="form-label etiqueta-campo" for="prodPed">Producto *</label>
+      <select
+        id="prodPed"
+        class="form-select campo-pedido"
+        [(ngModel)]="productoId"
+        (ngModelChange)="alCambiarProducto()"
+      >
         @for (p of productos(); track p.id) {
           <option [ngValue]="p.id">{{ p.codigo }} - {{ p.nombre }}</option>
         }
       </select>
     </div>
+    <div class="col-md-3">
+      <label class="form-label etiqueta-campo" for="provNombre">Proveedor *</label>
+      <select id="provNombre" class="form-select campo-pedido" [(ngModel)]="proveedor">
+        <option value="" disabled>Selecciona un proveedor</option>
+        @if (!proveedorActualEnLista() && proveedor) {
+          <option [value]="proveedor">{{ proveedor }}</option>
+        }
+        @for (prov of proveedoresActivos(); track prov.id) {
+          <option [value]="prov.razonSocial">{{ prov.razonSocial }} ({{ prov.ruc }})</option>
+        }
+      </select>
+    </div>
     <div class="col-md-2">
-      <label class="form-label" for="cantPed">Cantidad *</label>
-      <input id="cantPed" type="number" min="1" class="form-control" [(ngModel)]="cantidadSolicitada" />
+      <label class="form-label etiqueta-campo" for="precioProv">Precio proveedor</label>
+      <div class="input-group">
+        <span class="input-group-text prefijo-moneda">S/</span>
+        <input
+          id="precioProv"
+          type="number"
+          step="0.01"
+          min="0"
+          class="form-control campo-pedido cel-num"
+          [(ngModel)]="precioProveedor"
+        />
+      </div>
+      @if (productoSeleccionado(); as prodSel) {
+        <div class="small texto-suave mt-1" style="font-size: 0.72rem">
+          Sug.: <strong>S/ {{ precioRecomendadoActual().toFixed(2) }}</strong> (PV S/ {{ prodSel.precioVenta.toFixed(2) }})
+        </div>
+      }
+    </div>
+    <div class="col-md-3">
+      <label class="form-label etiqueta-campo" for="creditoProv">Tipo de crédito</label>
+      <select id="creditoProv" class="form-select campo-pedido" [(ngModel)]="tipoCredito">
+        <option value="CONTADO">Al contado</option>
+        <option value="PLAZOS">Depósito en plazos</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label etiqueta-campo" for="cantPed">Cantidad *</label>
+      <input
+        id="cantPed"
+        type="number"
+        min="1"
+        class="form-control campo-pedido cel-num"
+        [(ngModel)]="cantidadSolicitada"
+      />
     </div>
     <div class="col-md-7">
-      <label class="form-label" for="obsPed">Observaciones</label>
-      <input id="obsPed" class="form-control" [(ngModel)]="observacion" placeholder="Condiciones de entrega o nota" />
+      <label class="form-label etiqueta-campo" for="obsPed">Observaciones</label>
+      <input
+        id="obsPed"
+        class="form-control campo-pedido"
+        [(ngModel)]="observacion"
+        placeholder="Condiciones de entrega o nota"
+      />
     </div>
-    <div class="col-md-3 d-flex align-items-end">
-      <button type="button" class="btn btn-primary w-100" (click)="crear()">Emitir pedido</button>
+    <div class="col-md-3 d-flex align-items-end gap-2">
+      <button type="button" class="btn btn-primary w-100 fw-semibold btn-emitir" (click)="guardar()">
+        <i class="bi bi-floppy me-1"></i>
+        {{ editandoId() !== null ? 'Guardar cambios' : 'Emitir pedido' }}
+      </button>
+      @if (editandoId() !== null) {
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()" title="Cancelar edición">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
     </div>
   </div>
 </div>
 
+@if (pedidoRecepcion(); as rec) {
+  <div
+    class="card p-4 mb-4 panel-recepcion"
+    [class.panel-recepcion-parcial]="modoRecepcion() === 'PARCIAL'"
+    [class.panel-recepcion-total]="modoRecepcion() === 'TOTAL'"
+  >
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          @if (modoRecepcion() === 'PARCIAL') {
+            <span class="badge-modo badge-modo-parcial">
+              <i class="bi bi-box-seam me-1"></i>Recepción parcial
+            </span>
+          } @else {
+            <span class="badge-modo badge-modo-total">
+              <i class="bi bi-check-circle me-1"></i>Recepción total
+            </span>
+          }
+          <h2 class="h6 fw-bold mb-0">Pedido #{{ rec.id }} · {{ rec.producto.nombre }}</h2>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap small texto-suave mt-2">
+          <span class="d-inline-flex align-items-center gap-1">
+            <i class="bi bi-building"></i>
+            <span>{{ rec.proveedor }}</span>
+          </span>
+          <span class="d-inline-flex align-items-center gap-1">
+            <i class="bi bi-layers"></i>
+            <span>Solicitado: <strong class="text-dark">{{ rec.cantidadSolicitada }} u.</strong></span>
+          </span>
+          @if (modoRecepcion() === 'PARCIAL' && rec.cantidadSolicitada > cantidadRecepcion) {
+            <span class="aviso-saldo">
+              <i class="bi bi-info-circle"></i>
+              <span>Nuevo pedido pendiente por <strong>{{ rec.cantidadSolicitada - cantidadRecepcion }} u.</strong></span>
+            </span>
+          }
+        </div>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="cancelarRecepcion()"></button>
+    </div>
+
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label etiqueta-campo" for="cantRec">Cantidad recibida *</label>
+        @if (modoRecepcion() === 'PARCIAL') {
+          <div class="input-group">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-paso"
+              (click)="ajustarCantidadRecepcion(-1)"
+            >
+              <i class="bi bi-dash"></i>
+            </button>
+            <input
+              id="cantRec"
+              type="number"
+              min="1"
+              [max]="rec.cantidadSolicitada - 1"
+              class="form-control text-center fw-bold campo-pedido cel-num"
+              [(ngModel)]="cantidadRecepcion"
+            />
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-paso"
+              (click)="ajustarCantidadRecepcion(1)"
+            >
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
+        } @else {
+          <div class="input-group">
+            <input
+              id="cantRec"
+              type="number"
+              class="form-control fw-bold text-dark campo-pedido cel-num"
+              [value]="cantidadRecepcion"
+              disabled
+            />
+            <span class="input-group-text prefijo-moneda">u.</span>
+          </div>
+        }
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label etiqueta-campo" for="loteRec">Código de lote *</label>
+        <input
+          id="loteRec"
+          class="form-control campo-pedido"
+          [(ngModel)]="codigoLoteRecepcion"
+          placeholder="Ej. AR-1128"
+        />
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label etiqueta-campo" for="vencRec">Fecha de vencimiento *</label>
+        <input
+          id="vencRec"
+          type="date"
+          class="form-control campo-pedido cel-num"
+          [min]="fechaMinimaVencimiento"
+          [(ngModel)]="fechaVencimientoRecepcion"
+        />
+      </div>
+
+      <div class="col-md-3 d-flex gap-2">
+        <button type="button" class="btn btn-primary w-100 fw-semibold btn-emitir" (click)="confirmarRecepcion()">
+          <i class="bi bi-check-circle me-1"></i>Guardar ingreso
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-cancelar-rec"
+          (click)="cancelarRecepcion()"
+          title="Cancelar"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
 <div class="card p-4">
-  <h2 class="h6 mb-3">Pedidos registrados ({{ pedidos().length }})</h2>
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Pedidos registrados</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} orden(es) emitida(s) a proveedores</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="small texto-suave text-nowrap mb-0" for="pedPorPagina">Mostrar</label>
+      <select
+        id="pedPorPagina"
+        class="form-select form-select-sm w-auto select-paginacion"
+        (change)="alCambiarTamano($event)"
+      >
+        @for (opcion of opcionesPorPagina; track opcion) {
+          <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+        }
+      </select>
+      <span class="small texto-suave text-nowrap">por página</span>
+    </div>
+  </div>
+
+  <div class="table-responsive tabla-pedidos-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-pedidos">
       <thead>
         <tr>
-          <th>Fecha</th>
-          <th>Proveedor</th>
+          <th class="text-nowrap">Fecha</th>
           <th>Producto</th>
-          <th class="text-end">Precio (S/)</th>
-          <th>Crédito</th>
-          <th class="text-end">Recibido / Solicitado</th>
-          <th>Estado</th>
-          <th class="text-end">Recepción</th>
+          <th>Proveedor</th>
+          <th class="text-center text-nowrap">Precio (S/)</th>
+          <th class="text-center">Crédito</th>
+          <th class="text-center text-nowrap">Recibido / Solicitado</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">Acciones</th>
         </tr>
       </thead>
       <tbody>
-        @for (ped of pedidos(); track ped.id) {
+        @for (ped of pedidosPaginados(); track ped.id) {
           <tr>
-            <td>{{ ped.fechaEmision }}</td>
-            <td class="fw-semibold">{{ ped.proveedor }}</td>
-            <td>{{ ped.producto.nombre }}</td>
-            <td class="text-end">S/ {{ ped.precioProveedor.toFixed(2) }}</td>
-            <td>{{ ped.tipoCredito }}</td>
-            <td class="text-end fw-semibold">{{ ped.cantidadRecibida }} / {{ ped.cantidadSolicitada }}</td>
+            <td class="small texto-suave text-nowrap cel-num">{{ formatearFecha(ped.fechaEmision) }}</td>
             <td>
+              <div class="fw-semibold text-dark">{{ ped.producto.nombre }}</div>
+              <div class="mt-1">
+                <span class="codigo-chip">{{ ped.producto.codigo }}</span>
+              </div>
+            </td>
+            <td class="small text-dark">
+              <i class="bi bi-building texto-suave me-1"></i>{{ ped.proveedor }}
+            </td>
+            <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+              S/ {{ ped.precioProveedor.toFixed(2) }}
+            </td>
+            <td class="text-center text-nowrap">
+              <span class="chip-credito">
+                {{ ped.tipoCredito === 'CONTADO' ? 'Contado' : 'Plazos' }}
+              </span>
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span
+                class="fw-bold"
+                [class.text-success]="ped.cantidadRecibida >= ped.cantidadSolicitada"
+                [class.text-dark]="ped.cantidadRecibida < ped.cantidadSolicitada"
+              >
+                {{ ped.cantidadRecibida }}
+              </span>
+              <span class="small texto-suave"> / {{ ped.cantidadSolicitada }} u.</span>
+            </td>
+            <td class="text-center text-nowrap">
               @if (ped.estado === 'COMPLETADO') {
                 <span class="pill pill-ok">Completado</span>
               } @else if (ped.estado === 'PARCIAL') {
@@ -90,23 +549,43 @@
                 <span class="pill pill-neutral">Pendiente</span>
               }
             </td>
-            <td class="text-end">
-              @if (ped.estado !== 'COMPLETADO') {
+            <td class="text-end text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                @if (ped.estado === 'PENDIENTE') {
+                  @if (ped.cantidadSolicitada > 1) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-info text-dark btn-tabla"
+                      (click)="abrirRecepcion(ped, 'PARCIAL')"
+                    >
+                      <i class="bi bi-box-seam me-1"></i>Parcial
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-success btn-tabla"
+                    (click)="abrirRecepcion(ped, 'TOTAL')"
+                  >
+                    <i class="bi bi-check-circle me-1"></i>Total
+                  </button>
+                }
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-secondary me-1"
-                  (click)="recibirParcial(ped)"
+                  class="btn btn-sm btn-warning text-dark btn-tabla"
+                  [disabled]="ped.estado !== 'PENDIENTE'"
+                  (click)="editar(ped)"
                 >
-                  Parcial
+                  <i class="bi bi-pencil-square me-1"></i>Editar
                 </button>
                 <button
                   type="button"
-                  class="btn btn-sm btn-primary"
-                  (click)="recibir(ped, ped.cantidadSolicitada - ped.cantidadRecibida)"
+                  class="btn btn-sm btn-danger btn-tabla"
+                  [disabled]="ped.estado !== 'PENDIENTE'"
+                  (click)="eliminar(ped)"
                 >
-                  Total
+                  <i class="bi bi-trash me-1"></i>Eliminar
                 </button>
-              }
+              </div>
             </td>
           </tr>
         } @empty {
@@ -116,5 +595,69 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación de pedidos">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>

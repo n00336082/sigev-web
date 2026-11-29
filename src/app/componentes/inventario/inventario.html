@@ -1,7 +1,7 @@
 <div class="mb-4">
   <h1 class="h4 mb-1">Existencias por Lote y Entradas</h1>
   <p class="texto-suave small mb-0">
-    Registra entradas de mercadería por lote y fecha de vencimiento para mantener la trazabilidad FEFO.
+    Registra entradas de mercadería por lote y fecha de vencimiento.
   </p>
 </div>
 
@@ -17,98 +17,285 @@
 }
 
 <div class="card p-4 mb-4">
-  <h2 class="h6 mb-3">Registrar entrada de mercadería</h2>
+  <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom flex-wrap gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-0">
+        {{ editandoId() !== null ? 'Editar lote' : 'Registrar entrada de mercadería' }}
+      </h2>
+      <div class="small texto-suave">
+        Ingresa el producto, código de lote, fecha de vencimiento (mínimo 6 meses) y costo unitario.
+      </div>
+    </div>
+    @if (editandoId() !== null) {
+      <span class="pill pill-warn">Editando lote</span>
+    }
+  </div>
+
   <div class="row g-3">
     <div class="col-md-4">
-      <label class="form-label" for="prodEnt">Producto *</label>
-      <select id="prodEnt" class="form-select" [(ngModel)]="productoId" (change)="alCambiarProducto()">
+      <label class="form-label etiqueta-campo" for="prodEnt">Producto *</label>
+      <select
+        id="prodEnt"
+        class="form-select campo-inv"
+        [(ngModel)]="productoId"
+        [disabled]="editandoId() !== null"
+        (change)="alCambiarProducto()"
+      >
         @for (p of productos(); track p.id) {
           <option [ngValue]="p.id">{{ p.codigo }} - {{ p.nombre }}</option>
         }
       </select>
     </div>
     <div class="col-md-2">
-      <label class="form-label" for="loteEnt">Código lote *</label>
-      <input id="loteEnt" class="form-control" [(ngModel)]="codigoLote" placeholder="Ej. CF-1126" />
+      <label class="form-label etiqueta-campo" for="loteEnt">Código lote *</label>
+      <input
+        id="loteEnt"
+        class="form-control campo-inv"
+        [(ngModel)]="codigoLote"
+        [disabled]="editandoId() !== null"
+        placeholder="Ej. CF-1126"
+      />
     </div>
     <div class="col-md-2">
-      <label class="form-label" for="vencEnt">Vencimiento *</label>
-      <input id="vencEnt" type="date" class="form-control" [(ngModel)]="fechaVencimiento" />
+      <label class="form-label etiqueta-campo" for="vencEnt">Vencimiento *</label>
+      <input
+        id="vencEnt"
+        type="date"
+        class="form-control campo-inv cel-num"
+        [min]="fechaMinimaVencimiento"
+        [(ngModel)]="fechaVencimiento"
+      />
     </div>
     <div class="col-md-2">
-      <label class="form-label" for="cantEnt">Cantidad *</label>
-      <input id="cantEnt" type="number" min="1" class="form-control" [(ngModel)]="cantidad" />
+      <label class="form-label etiqueta-campo" for="cantEnt">Cantidad *</label>
+      <div class="input-group">
+        <input id="cantEnt" type="number" min="1" class="form-control campo-inv cel-num" [(ngModel)]="cantidad" />
+        <span class="input-group-text prefijo-inv">u.</span>
+      </div>
     </div>
     <div class="col-md-2">
-      <label class="form-label" for="costoEnt">Costo unit. (S/)</label>
-      <input id="costoEnt" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="costoUnitario" />
+      <label class="form-label etiqueta-campo" for="costoEnt">Costo unit.</label>
+      <div class="input-group">
+        <span class="input-group-text prefijo-inv">S/</span>
+        <input
+          id="costoEnt"
+          type="number"
+          step="0.1"
+          min="0"
+          class="form-control campo-inv cel-num"
+          [(ngModel)]="costoUnitario"
+        />
+      </div>
     </div>
     <div class="col-md-9">
-      <label class="form-label" for="obsEnt">Observación</label>
-      <input id="obsEnt" class="form-control" [(ngModel)]="observacion" placeholder="Guía de remisión o proveedor" />
+      <label class="form-label etiqueta-campo" for="obsEnt">Observación</label>
+      <input
+        id="obsEnt"
+        class="form-control campo-inv"
+        [(ngModel)]="observacion"
+        placeholder="Guía de remisión o proveedor"
+      />
     </div>
-    <div class="col-md-3 d-flex align-items-end">
-      <button type="button" class="btn btn-primary w-100" (click)="registrarEntrada()">Registrar entrada</button>
+    <div class="col-md-3 d-flex align-items-end gap-2">
+      <button type="button" class="btn btn-primary fw-semibold w-100 btn-guardar-inv" (click)="guardar()">
+        <i class="bi bi-floppy me-1"></i>
+        {{ editandoId() !== null ? 'Guardar cambios' : 'Registrar entrada' }}
+      </button>
+      @if (editandoId() !== null) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-cancelar-inv"
+          (click)="cancelarEdicion()"
+          title="Cancelar edición"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
     </div>
   </div>
 </div>
 
 <div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="h6 mb-0">Lotes registrados ({{ lotes().length }})</h2>
-    <select class="form-select" style="max-width: 220px" (change)="alCambiarFiltro($event)">
-      <option value="">Todas las situaciones</option>
-      <option value="VIGENTE">Vigentes</option>
-      <option value="POR_VENCER">Próximos a vencer</option>
-      <option value="VENCIDO">Vencidos</option>
-      <option value="AGOTADO">Agotados</option>
-      <option value="BAJA">Dados de baja</option>
-    </select>
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Lotes registrados</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} lote(s) encontrado(s)</div>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <label class="small texto-suave text-nowrap mb-0" for="invPorPagina">Mostrar</label>
+        <select
+          id="invPorPagina"
+          class="form-select form-select-sm w-auto select-filtro"
+          (change)="alCambiarTamano($event)"
+        >
+          @for (opcion of opcionesPorPagina; track opcion) {
+            <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+          }
+        </select>
+        <span class="small texto-suave text-nowrap">por página</span>
+      </div>
+      <div class="separador-toolbar d-none d-sm-block"></div>
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-funnel texto-suave small"></i>
+        <select class="form-select form-select-sm w-auto select-filtro" (change)="alCambiarFiltro($event)">
+          <option value="">Todas las situaciones</option>
+          <option value="VIGENTE">Vigentes</option>
+          <option value="POR_VENCER">Próximos a vencer</option>
+          <option value="VENCIDO">Vencidos</option>
+          <option value="AGOTADO">Agotados</option>
+          <option value="BAJA">Dados de baja</option>
+        </select>
+      </div>
+    </div>
   </div>
 
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="table-responsive tabla-inv-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-inv">
       <thead>
         <tr>
           <th>Producto / Lote</th>
-          <th>Ubicación</th>
-          <th>Ingreso</th>
-          <th>Vencimiento</th>
-          <th class="text-end">Disponible</th>
-          <th class="text-end">Valor (S/)</th>
-          <th>Situación</th>
+          <th class="text-center">Ubicación</th>
+          <th class="text-center">Ingreso</th>
+          <th class="text-center">Vencimiento</th>
+          <th class="text-center">Disponible</th>
+          <th class="text-center text-nowrap">Valor (S/)</th>
+          <th class="text-center">Situación</th>
+          <th class="text-center">Acciones</th>
         </tr>
       </thead>
       <tbody>
-        @for (l of lotes(); track l.id) {
+        @for (l of lotesPaginados(); track l.id) {
           <tr>
             <td>
-              <div class="fw-semibold">{{ l.productoNombre }}</div>
-              <div class="small texto-suave">{{ l.productoCodigo }} · Lote {{ l.codigoLote }}</div>
+              <div class="fw-semibold text-dark">{{ l.productoNombre }}</div>
+              <div class="d-flex align-items-center gap-2 mt-1">
+                <span class="codigo-chip">{{ l.productoCodigo }}</span>
+                <span class="small texto-suave">Lote <strong class="text-dark">{{ l.codigoLote }}</strong></span>
+              </div>
             </td>
-            <td>{{ l.ubicacionCodigo }}</td>
-            <td>{{ l.fechaIngreso }}</td>
-            <td>{{ l.fechaVencimiento }}</td>
-            <td class="text-end fw-semibold">{{ l.cantidadDisponible }} / {{ l.cantidadInicial }}</td>
-            <td class="text-end">S/ {{ l.costoExpuesto.toFixed(2) }}</td>
-            <td>
+            <td class="text-center text-nowrap">
+              <span class="d-inline-flex align-items-center gap-1 small fw-semibold text-dark">
+                <i class="bi bi-geo-alt texto-suave"></i>{{ l.ubicacionCodigo }}
+              </span>
+            </td>
+            <td class="text-center small texto-suave text-nowrap cel-num">
+              {{ formatearFecha(l.fechaIngreso) }}
+            </td>
+            <td
+              class="text-center small text-nowrap cel-num"
+              [class.text-danger]="l.situacion === 'VENCIDO'"
+              [class.fw-semibold]="l.situacion === 'VENCIDO'"
+              [class.text-dark]="l.situacion !== 'VENCIDO'"
+            >
+              {{ formatearFecha(l.fechaVencimiento) }}
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-bold text-dark">{{ l.cantidadDisponible }}</span>
+              <span class="small texto-suave"> / {{ l.cantidadInicial }} u.</span>
+            </td>
+            <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+              S/ {{ l.costoExpuesto.toFixed(2) }}
+            </td>
+            <td class="text-center text-nowrap">
               @if (l.situacion === 'VIGENTE') {
                 <span class="pill pill-ok">Vigente ({{ l.diasRestantes }} d)</span>
               } @else if (l.situacion === 'POR_VENCER') {
                 <span class="pill pill-warn">Por vencer ({{ l.diasRestantes }} d)</span>
               } @else if (l.situacion === 'VENCIDO') {
                 <span class="pill pill-no">Vencido</span>
+              } @else if (l.situacion === 'AGOTADO') {
+                <span class="pill pill-neutral">Agotado</span>
               } @else {
-                <span class="pill pill-neutral">{{ l.situacion }}</span>
+                <span class="pill pill-neutral">Dado de baja</span>
               }
+            </td>
+            <td class="text-center text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-warning text-dark btn-tabla"
+                  [disabled]="l.estado === 'BAJA'"
+                  (click)="editar(l)"
+                >
+                  <i class="bi bi-pencil-square me-1"></i>Editar
+                </button>
+                <button type="button" class="btn btn-sm btn-danger btn-tabla" (click)="eliminar(l)">
+                  <i class="bi bi-trash me-1"></i>Eliminar
+                </button>
+              </div>
             </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="7" class="text-center texto-suave py-4">No hay lotes con ese criterio</td>
+            <td colspan="8" class="text-center texto-suave py-4">No hay lotes con ese criterio</td>
           </tr>
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación de lotes">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>

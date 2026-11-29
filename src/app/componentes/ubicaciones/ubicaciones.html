@@ -16,10 +16,31 @@
 
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-etiqueta">Ubicaciones activas</div>
-      <div class="kpi-valor">{{ activas() }}</div>
-      <div class="small texto-suave">De {{ ubicaciones().length }} registradas</div>
+    <div class="kpi-card kpi-ub">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-etiqueta">Ubicaciones activas</div>
+          <div class="kpi-valor cel-num">{{ activas() }}</div>
+          <div class="small texto-suave">De {{ ubicaciones().length }} registradas</div>
+        </div>
+        <span class="icono-kpi icono-kpi-ok">
+          <i class="bi bi-geo-alt"></i>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="kpi-card kpi-ub">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-etiqueta">Ubicaciones inactivas</div>
+          <div class="kpi-valor cel-num">{{ ubicaciones().length - activas() }}</div>
+          <div class="small texto-suave">Deshabilitadas temporalmente</div>
+        </div>
+        <span class="icono-kpi icono-kpi-neutral">
+          <i class="bi bi-slash-circle"></i>
+        </span>
+      </div>
     </div>
   </div>
 </div>
@@ -27,59 +48,134 @@
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="card p-4">
-      <h2 class="h6 mb-3">Crear ubicación</h2>
+      <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-0">{{ editandoId() !== null ? 'Editar ubicación' : 'Crear ubicación' }}</h2>
+          <div class="small texto-suave">Asigna código, estante y zona de almacén.</div>
+        </div>
+        @if (editandoId() !== null) {
+          <span class="pill pill-warn">Editando</span>
+        }
+      </div>
+
       <div class="mb-3">
-        <label class="form-label" for="codUb">Código *</label>
-        <input id="codUb" class="form-control" [(ngModel)]="codigo" placeholder="Ej. A-04" />
+        <label class="form-label etiqueta-campo" for="codUb">Código *</label>
+        <input
+          id="codUb"
+          class="form-control campo-ub"
+          [(ngModel)]="codigo"
+          [disabled]="editandoId() !== null"
+          placeholder="Ej. A-04"
+        />
       </div>
       <div class="mb-3">
-        <label class="form-label" for="nomUb">Nombre / Estante *</label>
-        <input id="nomUb" class="form-control" [(ngModel)]="nombre" placeholder="Ej. Conservas - Estante D" />
+        <label class="form-label etiqueta-campo" for="nomUb">Nombre / Estante *</label>
+        <input
+          id="nomUb"
+          class="form-control campo-ub"
+          [(ngModel)]="nombre"
+          placeholder="Ej. Conservas - Estante D"
+        />
       </div>
-      <div class="mb-3">
-        <label class="form-label" for="zonaUb">Zona</label>
-        <select id="zonaUb" class="form-select" [(ngModel)]="zona">
+      <div class="mb-4">
+        <label class="form-label etiqueta-campo" for="zonaUb">Zona</label>
+        <select id="zonaUb" class="form-select campo-ub" [(ngModel)]="zona">
           <option value="Almacén principal">Almacén principal</option>
           <option value="Zona fría">Zona fría</option>
           <option value="Reserva">Reserva</option>
           <option value="Góndola tienda">Góndola tienda</option>
         </select>
       </div>
-      <button type="button" class="btn btn-primary w-100" (click)="crear()">Guardar ubicación</button>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary fw-semibold w-100 btn-guardar-ub" (click)="guardar()">
+          <i class="bi bi-floppy me-1"></i>
+          {{ editandoId() !== null ? 'Guardar cambios' : 'Guardar ubicación' }}
+        </button>
+        @if (editandoId() !== null) {
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-cancelar-ub"
+            (click)="cancelarEdicion()"
+            title="Cancelar edición"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+        }
+      </div>
     </div>
   </div>
 
   <div class="col-lg-8">
     <div class="card p-4">
-      <h2 class="h6 mb-3">Ubicaciones existentes</h2>
-      <div class="table-responsive">
-        <table class="table table-hover mb-0">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Ubicaciones existentes</h2>
+          <div class="small texto-suave">{{ totalRegistros() }} ubicación(es) registrada(s)</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label class="small texto-suave text-nowrap mb-0" for="ubPorPagina">Mostrar</label>
+          <select
+            id="ubPorPagina"
+            class="form-select form-select-sm w-auto select-paginacion"
+            (change)="alCambiarTamano($event)"
+          >
+            @for (opcion of opcionesPorPagina; track opcion) {
+              <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+            }
+          </select>
+          <span class="small texto-suave text-nowrap">por página</span>
+        </div>
+      </div>
+
+      <div class="table-responsive tabla-ub-wrap">
+        <table class="table table-hover align-middle mb-0 tabla-ub">
           <thead>
             <tr>
-              <th>Código</th>
+              <th class="text-nowrap">Código</th>
               <th>Nombre</th>
-              <th>Zona</th>
-              <th>Estado</th>
-              <th class="text-end">Acción</th>
+              <th class="text-center">Zona</th>
+              <th class="text-center">Estado</th>
+              <th class="text-center">Acciones</th>
             </tr>
           </thead>
           <tbody>
-            @for (u of ubicaciones(); track u.id) {
+            @for (u of ubicacionesPaginadas(); track u.id) {
               <tr>
-                <td class="fw-semibold">{{ u.codigo }}</td>
-                <td>{{ u.nombre }}</td>
-                <td>{{ u.zona }}</td>
-                <td>
+                <td class="text-nowrap">
+                  <span class="codigo-chip">{{ u.codigo }}</span>
+                </td>
+                <td class="fw-semibold text-dark">{{ u.nombre }}</td>
+                <td class="text-center text-nowrap">
+                  <span class="chip-zona">
+                    <i class="bi bi-geo-alt me-1"></i>{{ u.zona }}
+                  </span>
+                </td>
+                <td class="text-center text-nowrap">
                   @if (u.activa) {
                     <span class="pill pill-ok">Activa</span>
                   } @else {
                     <span class="pill pill-neutral">Inactiva</span>
                   }
                 </td>
-                <td class="text-end">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarEstado(u)">
-                    {{ u.activa ? 'Desactivar' : 'Activar' }}
-                  </button>
+                <td class="text-center text-nowrap">
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <button type="button" class="btn btn-sm btn-warning text-dark btn-tabla" (click)="editar(u)">
+                      <i class="bi bi-pencil-square me-1"></i>Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-tabla"
+                      [class.btn-secondary]="u.activa"
+                      [class.btn-success]="!u.activa"
+                      (click)="alternarEstado(u)"
+                    >
+                      <i class="bi me-1" [class.bi-slash-circle]="u.activa" [class.bi-check-circle]="!u.activa"></i>
+                      {{ u.activa ? 'Desactivar' : 'Activar' }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger btn-tabla" (click)="eliminar(u)">
+                      <i class="bi bi-trash me-1"></i>Eliminar
+                    </button>
+                  </div>
                 </td>
               </tr>
             } @empty {
@@ -89,6 +185,70 @@
             }
           </tbody>
         </table>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+        <div class="small texto-suave">
+          Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+          <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+          <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+          <span class="mx-1">·</span>
+          Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+          <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+        </div>
+        <nav aria-label="Paginación de ubicaciones">
+          <ul class="pagination pagination-sm mb-0 gap-1">
+            <li class="page-item" [class.disabled]="paginaActual() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPagina(1)"
+                [disabled]="paginaActual() === 1"
+                title="Primera página"
+              >
+                &laquo;
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaActual() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPagina(paginaActual() - 1)"
+                [disabled]="paginaActual() === 1"
+              >
+                Anterior
+              </button>
+            </li>
+            @for (pag of paginasVisibles(); track pag) {
+              <li class="page-item" [class.active]="pag === paginaActual()">
+                <button type="button" class="page-link" (click)="irAPagina(pag)">
+                  {{ pag }}
+                </button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPagina(paginaActual() + 1)"
+                [disabled]="paginaActual() === totalPaginas()"
+              >
+                Siguiente
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPagina(totalPaginas())"
+                [disabled]="paginaActual() === totalPaginas()"
+                title="Última página"
+              >
+                &raquo;
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
   </div>

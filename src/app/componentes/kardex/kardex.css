@@ -1,0 +1,86 @@
+.separador-toolbar {
+  width: 1px;
+  height: 22px;
+  background-color: #e2e8f0;
+}
+
+.select-kardex {
+  border-color: #e2e8f0;
+  border-radius: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.tabla-kardex-wrap {
+  border: 1px solid #f1f5f9;
+  border-radius: 0.65rem;
+}
+
+.tabla-kardex thead th {
+  background-color: #f8fafc;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tabla-kardex tbody td {
+  padding: 0.72rem 0.75rem;
+  border-bottom-color: #f1f5f9;
+  font-size: 0.88rem;
+}
+
+.tabla-kardex tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cel-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-lote {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.35rem;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.cel-observacion {
+  max-width: 280px;
+}
+
+.pagination .page-link {
+  color: #334155;
+  border-color: #e2e8f0;
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  font-weight: 500;
+}
+
+.pagination .page-link:hover {
+  background-color: #f1f5f9;
+  color: #0f766e;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.pagination .page-item.disabled .page-link {
+  color: #94a3b8;
+  background-color: #f8fafc;
+}
+
+.pagination .page-link:focus {
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.2);
+}

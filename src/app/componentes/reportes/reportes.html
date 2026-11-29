@@ -13,32 +13,100 @@
 
 @if (resumen(); as r) {
   <div class="row g-3 mb-4">
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="kpi-card">
-        <div class="kpi-etiqueta">Ventas consolidadas</div>
-        <div class="kpi-valor">S/ {{ r.totalVentas.toFixed(2) }}</div>
-        <div class="small texto-suave">{{ r.cantidadVentas }} comprobantes</div>
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Ventas consolidadas</div>
+            <div class="kpi-valor cel-num">S/ {{ r.totalVentas.toFixed(2) }}</div>
+            <div class="small texto-suave">{{ r.cantidadVentas }} comprobantes completados</div>
+          </div>
+          <span class="icono-kpi icono-kpi-info">
+            <i class="bi bi-receipt"></i>
+          </span>
+        </div>
       </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="kpi-card">
-        <div class="kpi-etiqueta">Inventario valorizado</div>
-        <div class="kpi-valor">S/ {{ r.valorInventario.toFixed(2) }}</div>
-        <div class="small texto-suave">{{ r.unidadesDisponibles }} unidades vigentes</div>
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Ganancia bruta</div>
+            <div
+              class="kpi-valor cel-num"
+              [class.text-success]="r.gananciaBruta >= 0"
+              [class.text-danger]="r.gananciaBruta < 0"
+            >
+              S/ {{ r.gananciaBruta.toFixed(2) }}
+            </div>
+            <div class="small texto-suave">Costo de compra: S/ {{ r.costoVentas.toFixed(2) }}</div>
+          </div>
+          <span class="icono-kpi icono-kpi-ok">
+            <i class="bi bi-graph-up-arrow"></i>
+          </span>
+        </div>
       </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="kpi-card">
-        <div class="kpi-etiqueta">Costo expuesto (vencidos)</div>
-        <div class="kpi-valor text-danger">S/ {{ r.costoExpuestoVencidos.toFixed(2) }}</div>
-        <div class="small texto-suave">{{ r.unidadesVencidas }} unidades vencidas</div>
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Ganancia neta</div>
+            <div
+              class="kpi-valor cel-num"
+              [class.text-success]="r.gananciaNeta >= 0"
+              [class.text-danger]="r.gananciaNeta < 0"
+            >
+              S/ {{ r.gananciaNeta.toFixed(2) }}
+            </div>
+            <div class="small texto-suave">Descontando mermas formalizadas</div>
+          </div>
+          <span class="icono-kpi icono-kpi-ok">
+            <i class="bi bi-cash-coin"></i>
+          </span>
+        </div>
       </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="kpi-card">
-        <div class="kpi-etiqueta">Mermas formalizadas</div>
-        <div class="kpi-valor">S/ {{ r.costoTotalMermas.toFixed(2) }}</div>
-        <div class="small texto-suave">Bajas por caducidad o daño</div>
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Inventario valorizado</div>
+            <div class="kpi-valor cel-num">S/ {{ r.valorInventario.toFixed(2) }}</div>
+            <div class="small texto-suave">{{ r.unidadesDisponibles }} unidades vigentes</div>
+          </div>
+          <span class="icono-kpi icono-kpi-info">
+            <i class="bi bi-box-seam"></i>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Costo expuesto (vencidos)</div>
+            <div class="kpi-valor text-danger cel-num">S/ {{ r.costoExpuestoVencidos.toFixed(2) }}</div>
+            <div class="small texto-suave">{{ r.unidadesVencidas }} unidades vencidas</div>
+          </div>
+          <span class="icono-kpi icono-kpi-danger">
+            <i class="bi bi-exclamation-octagon"></i>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-etiqueta">Mermas formalizadas</div>
+            <div class="kpi-valor cel-num">S/ {{ r.costoTotalMermas.toFixed(2) }}</div>
+            <div class="small texto-suave">Bajas por caducidad o daño</div>
+          </div>
+          <span class="icono-kpi icono-kpi-warn">
+            <i class="bi bi-graph-down-arrow"></i>
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -46,69 +114,264 @@
 
 <div class="row g-3">
   <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <h2 class="h6 mb-3">Detalle de ventas ({{ ventas().length }})</h2>
-      <div class="table-responsive">
-        <table class="table table-sm mb-0">
+    <div class="card p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Detalle de ventas</h2>
+          <div class="small texto-suave">{{ totalVentas() }} comprobante(s) emitido(s)</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 no-imprimir">
+          <label class="small texto-suave text-nowrap mb-0" for="repVenPorPagina">Mostrar</label>
+          <select
+            id="repVenPorPagina"
+            class="form-select form-select-sm w-auto select-paginacion"
+            (change)="alCambiarTamanoVentas($event)"
+          >
+            @for (opcion of opcionesPorPagina; track opcion) {
+              <option [value]="opcion" [selected]="opcion === registrosVentas()">{{ opcion }}</option>
+            }
+          </select>
+          <span class="small texto-suave text-nowrap">por página</span>
+        </div>
+      </div>
+
+      <div class="table-responsive tabla-rep-wrap">
+        <table class="table table-hover align-middle mb-0 tabla-rep">
           <thead>
             <tr>
-              <th>Comprobante</th>
+              <th class="text-nowrap">Comprobante</th>
               <th>Cliente</th>
-              <th>Pago</th>
-              <th class="text-end">Total (S/)</th>
-              <th>Estado</th>
+              <th class="text-center">Pago</th>
+              <th class="text-center text-nowrap">Total (S/)</th>
+              <th class="text-center">Estado</th>
             </tr>
           </thead>
           <tbody>
-            @for (v of ventas(); track v.id) {
+            @for (v of ventasPaginadas(); track v.id) {
               <tr>
-                <td class="fw-semibold">{{ v.numeroComprobante }}</td>
-                <td>{{ v.cliente }}</td>
-                <td>{{ v.metodoPago }}</td>
-                <td class="text-end">S/ {{ v.total.toFixed(2) }}</td>
-                <td>{{ v.estado }}</td>
+                <td class="text-nowrap">
+                  <span class="codigo-chip">{{ v.numeroComprobante }}</span>
+                </td>
+                <td class="fw-semibold text-dark">{{ v.cliente }}</td>
+                <td class="text-center text-nowrap">
+                  <span class="chip-pago">
+                    @if (v.metodoPago === 'EFECTIVO') {
+                      Efectivo
+                    } @else if (v.metodoPago === 'TARJETA') {
+                      Tarjeta
+                    } @else {
+                      Pago con QR
+                    }
+                  </span>
+                </td>
+                <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+                  S/ {{ v.total.toFixed(2) }}
+                </td>
+                <td class="text-center text-nowrap">
+                  @if (v.estado === 'COMPLETADA') {
+                    <span class="pill pill-ok">Completada</span>
+                  } @else {
+                    <span class="pill pill-no">Devuelta</span>
+                  }
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="text-center texto-suave py-3">Sin ventas registradas</td>
+                <td colspan="5" class="text-center texto-suave py-4">Sin ventas registradas</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-auto pt-3 border-top no-imprimir">
+        <div class="small texto-suave">
+          Mostrando <span class="fw-semibold text-dark">{{ desdeVenta() }}</span> -
+          <span class="fw-semibold text-dark">{{ hastaVenta() }}</span> de
+          <span class="fw-semibold text-dark">{{ totalVentas() }}</span>
+          <span class="mx-1">·</span>
+          Pág. <span class="fw-semibold text-dark">{{ paginaVentas() }}</span>/{{ totalPaginasVentas() }}
+        </div>
+        <nav aria-label="Paginación de detalle de ventas">
+          <ul class="pagination pagination-sm mb-0 gap-1">
+            <li class="page-item" [class.disabled]="paginaVentas() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaVentas(1)"
+                [disabled]="paginaVentas() === 1"
+                title="Primera página"
+              >
+                &laquo;
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaVentas() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaVentas(paginaVentas() - 1)"
+                [disabled]="paginaVentas() === 1"
+              >
+                Anterior
+              </button>
+            </li>
+            @for (pag of paginasVisiblesVentas(); track pag) {
+              <li class="page-item" [class.active]="pag === paginaVentas()">
+                <button type="button" class="page-link" (click)="irAPaginaVentas(pag)">
+                  {{ pag }}
+                </button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="paginaVentas() === totalPaginasVentas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaVentas(paginaVentas() + 1)"
+                [disabled]="paginaVentas() === totalPaginasVentas()"
+              >
+                Siguiente
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaVentas() === totalPaginasVentas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaVentas(totalPaginasVentas())"
+                [disabled]="paginaVentas() === totalPaginasVentas()"
+                title="Última página"
+              >
+                &raquo;
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
   </div>
 
   <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <h2 class="h6 mb-3">Bajas y mermas registradas ({{ mermas().length }})</h2>
-      <div class="table-responsive">
-        <table class="table table-sm mb-0">
+    <div class="card p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Bajas y mermas registradas</h2>
+          <div class="small texto-suave">{{ totalMermas() }} registro(s) de baja</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 no-imprimir">
+          <label class="small texto-suave text-nowrap mb-0" for="repMerPorPagina">Mostrar</label>
+          <select
+            id="repMerPorPagina"
+            class="form-select form-select-sm w-auto select-paginacion"
+            (change)="alCambiarTamanoMermas($event)"
+          >
+            @for (opcion of opcionesPorPagina; track opcion) {
+              <option [value]="opcion" [selected]="opcion === registrosMermas()">{{ opcion }}</option>
+            }
+          </select>
+          <span class="small texto-suave text-nowrap">por página</span>
+        </div>
+      </div>
+
+      <div class="table-responsive tabla-rep-wrap">
+        <table class="table table-hover align-middle mb-0 tabla-rep">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Motivo</th>
+              <th class="text-nowrap">Fecha</th>
+              <th class="text-center">Motivo</th>
               <th>Producto</th>
-              <th class="text-end">Unidades</th>
-              <th class="text-end">Costo (S/)</th>
+              <th class="text-center">Unidades</th>
+              <th class="text-center text-nowrap">Costo (S/)</th>
             </tr>
           </thead>
           <tbody>
-            @for (m of mermas(); track m.id) {
+            @for (m of mermasPaginadas(); track m.id) {
               <tr>
-                <td class="small">{{ m.fechaHora.slice(0, 10) }}</td>
-                <td>{{ m.tipo }}</td>
-                <td>{{ m.producto.nombre }}</td>
-                <td class="text-end">{{ -m.cantidad }}</td>
-                <td class="text-end text-danger">S/ {{ m.costoTotal.toFixed(2) }}</td>
+                <td class="small texto-suave text-nowrap cel-num">{{ formatearFecha(m.fechaHora) }}</td>
+                <td class="text-center text-nowrap">
+                  @if (m.tipo === 'BAJA_VENCIMIENTO') {
+                    <span class="pill pill-no">Vencimiento</span>
+                  } @else {
+                    <span class="pill pill-warn">Daño</span>
+                  }
+                </td>
+                <td class="fw-semibold text-dark">{{ m.producto.nombre }}</td>
+                <td class="text-center text-nowrap cel-num">
+                  <span class="fw-bold text-dark">{{ -m.cantidad }}</span>
+                  <span class="small texto-suave ms-1">u.</span>
+                </td>
+                <td class="text-center fw-semibold text-danger text-nowrap cel-num">
+                  S/ {{ m.costoTotal.toFixed(2) }}
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="text-center texto-suave py-3">Sin bajas registradas</td>
+                <td colspan="5" class="text-center texto-suave py-4">Sin bajas registradas</td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-auto pt-3 border-top no-imprimir">
+        <div class="small texto-suave">
+          Mostrando <span class="fw-semibold text-dark">{{ desdeMerma() }}</span> -
+          <span class="fw-semibold text-dark">{{ hastaMerma() }}</span> de
+          <span class="fw-semibold text-dark">{{ totalMermas() }}</span>
+          <span class="mx-1">·</span>
+          Pág. <span class="fw-semibold text-dark">{{ paginaMermas() }}</span>/{{ totalPaginasMermas() }}
+        </div>
+        <nav aria-label="Paginación de bajas y mermas">
+          <ul class="pagination pagination-sm mb-0 gap-1">
+            <li class="page-item" [class.disabled]="paginaMermas() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaMermas(1)"
+                [disabled]="paginaMermas() === 1"
+                title="Primera página"
+              >
+                &laquo;
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaMermas() === 1">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaMermas(paginaMermas() - 1)"
+                [disabled]="paginaMermas() === 1"
+              >
+                Anterior
+              </button>
+            </li>
+            @for (pag of paginasVisiblesMermas(); track pag) {
+              <li class="page-item" [class.active]="pag === paginaMermas()">
+                <button type="button" class="page-link" (click)="irAPaginaMermas(pag)">
+                  {{ pag }}
+                </button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="paginaMermas() === totalPaginasMermas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaMermas(paginaMermas() + 1)"
+                [disabled]="paginaMermas() === totalPaginasMermas()"
+              >
+                Siguiente
+              </button>
+            </li>
+            <li class="page-item" [class.disabled]="paginaMermas() === totalPaginasMermas()">
+              <button
+                type="button"
+                class="page-link"
+                (click)="irAPaginaMermas(totalPaginasMermas())"
+                [disabled]="paginaMermas() === totalPaginasMermas()"
+                title="Última página"
+              >
+                &raquo;
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
   </div>

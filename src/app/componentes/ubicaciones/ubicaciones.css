@@ -1,0 +1,151 @@
+.icono-kpi {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+
+.icono-kpi-ok {
+  background-color: #ccfbf1;
+  color: #0f766e;
+}
+
+.icono-kpi-neutral {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.etiqueta-campo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.35rem;
+}
+
+.campo-ub {
+  height: 38px;
+  border-color: #dbe2ea;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.btn-guardar-ub {
+  height: 38px;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.btn-cancelar-ub {
+  height: 38px;
+  width: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: #dbe2ea;
+  border-radius: 0.5rem;
+}
+
+.tabla-ub-wrap {
+  border: 1px solid #f1f5f9;
+  border-radius: 0.65rem;
+}
+
+.tabla-ub thead th {
+  background-color: #f8fafc;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.72rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tabla-ub tbody td {
+  padding: 0.75rem;
+  border-bottom-color: #f1f5f9;
+  font-size: 0.88rem;
+}
+
+.tabla-ub tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.codigo-chip {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.35rem;
+  padding: 0.14rem 0.48rem;
+}
+
+.chip-zona {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.cel-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-tabla {
+  font-size: 0.78rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.4rem;
+  font-weight: 500;
+}
+
+.select-paginacion {
+  height: 34px;
+  border-color: #dbe2ea;
+  border-radius: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.pagination .page-link {
+  color: #334155;
+  border-color: #e2e8f0;
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  font-weight: 500;
+}
+
+.pagination .page-link:hover {
+  background-color: #f1f5f9;
+  color: #0f766e;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.pagination .page-item.disabled .page-link {
+  color: #94a3b8;
+  background-color: #f8fafc;
+}
+
+.pagination .page-link:focus {
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.2);
+}

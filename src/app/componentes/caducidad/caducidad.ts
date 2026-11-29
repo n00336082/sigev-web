@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { InventarioService } from '../../servicios/inventario-service';
 import { UsuarioService } from '../../servicios/usuario-service';
 import { Lote } from '../../modelos/inventario';
+import { formatearFecha } from '../../fechas';
 
 @Component({
   selector: 'app-caducidad',
@@ -15,12 +16,53 @@ export class Caducidad {
   private usuarioService = inject(UsuarioService);
 
   protected lotes = signal<Lote[]>([]);
+  protected formatearFecha = formatearFecha;
   protected aviso = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   protected loteSeleccionado = signal<Lote | null>(null);
   protected cantidadBaja = 0;
   protected tipoBaja = 'BAJA_VENCIMIENTO';
   protected observacion = '';
+
+  protected opcionesPorPagina = [5, 10, 25, 50, 100];
+  protected registrosPorPagina = signal(10);
+  protected paginaActual = signal(1);
+
+  protected totalRegistros = computed(() => this.lotes().length);
+
+  protected totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
+  );
+
+  protected lotesPaginados = computed(() => {
+    const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
+    return this.lotes().slice(inicio, inicio + this.registrosPorPagina());
+  });
+
+  protected desdeRegistro = computed(() => {
+    if (this.totalRegistros() === 0) return 0;
+    return (this.paginaActual() - 1) * this.registrosPorPagina() + 1;
+  });
+
+  protected hastaRegistro = computed(() =>
+    Math.min(this.paginaActual() * this.registrosPorPagina(), this.totalRegistros())
+  );
+
+  protected paginasVisibles = computed(() => {
+    const total = this.totalPaginas();
+    const actual = this.paginaActual();
+    const maxBotones = 5;
+    let inicio = Math.max(1, actual - Math.floor(maxBotones / 2));
+    let fin = Math.min(total, inicio + maxBotones - 1);
+    if (fin - inicio + 1 < maxBotones) {
+      inicio = Math.max(1, fin - maxBotones + 1);
+    }
+    const paginas: number[] = [];
+    for (let i = inicio; i <= fin; i++) {
+      paginas.push(i);
+    }
+    return paginas;
+  });
 
   protected vencidos = computed(() => this.lotes().filter((l) => l.situacion === 'VENCIDO'));
   protected porVencer = computed(() => this.lotes().filter((l) => l.situacion === 'POR_VENCER'));
@@ -41,9 +83,23 @@ export class Caducidad {
       next: (lista) => {
         const activos = lista.filter((l) => l.cantidadDisponible > 0 && l.estado === 'ACTIVO');
         this.lotes.set(activos);
+        if (this.paginaActual() > this.totalPaginas()) {
+          this.paginaActual.set(this.totalPaginas());
+        }
       },
       error: () => this.aviso.set({ tipo: 'error', texto: 'No se pudo cargar el control de caducidad.' }),
     });
+  }
+
+  protected alCambiarTamano(evento: Event): void {
+    const valor = Number((evento.target as HTMLSelectElement).value);
+    this.registrosPorPagina.set(valor > 0 ? valor : 10);
+    this.paginaActual.set(1);
+  }
+
+  protected irAPagina(pagina: number): void {
+    if (pagina < 1 || pagina > this.totalPaginas()) return;
+    this.paginaActual.set(pagina);
   }
 
   protected prepararBaja(lote: Lote): void {

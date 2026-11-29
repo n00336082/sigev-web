@@ -18,29 +18,62 @@
 
 <div class="row g-3 mb-4">
   <div class="col-lg-8">
-    <div class="card p-4">
-      <h2 class="h6 mb-3">Registrar nuevo producto</h2>
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom flex-wrap gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-0">
+            {{ editandoId() !== null ? 'Editar producto' : 'Registrar nuevo producto' }}
+          </h2>
+          <div class="small texto-suave">
+            Define identificación, ubicación física, precio de venta y stock mínimo de reposición.
+          </div>
+        </div>
+        @if (editandoId() !== null) {
+          <span class="pill pill-warn">Editando</span>
+        }
+      </div>
+
       <div class="row g-3">
         <div class="col-md-4">
-          <label class="form-label" for="codigo">Código único *</label>
-          <input id="codigo" class="form-control" [(ngModel)]="codigo" placeholder="Ej. CF-002" />
+          <label class="form-label etiqueta-campo" for="codigo">Código único *</label>
+          <input
+            id="codigo"
+            class="form-control campo-prod"
+            [(ngModel)]="codigo"
+            [disabled]="editandoId() !== null"
+            placeholder="Ej. CF-002"
+          />
         </div>
         <div class="col-md-8">
-          <label class="form-label" for="nombre">Nombre del producto *</label>
-          <input id="nombre" class="form-control" [(ngModel)]="nombre" placeholder="Ej. Café descafeinado 500 g" />
+          <label class="form-label etiqueta-campo" for="nombre">Nombre del producto *</label>
+          <input
+            id="nombre"
+            class="form-control campo-prod"
+            [(ngModel)]="nombre"
+            placeholder="Ej. Café descafeinado 500 g"
+          />
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="categoria">Categoría</label>
-          <select id="categoria" class="form-select" [(ngModel)]="categoria">
+          <label class="form-label etiqueta-campo" for="categoria">Categoría</label>
+          <select id="categoria" class="form-select campo-prod" [(ngModel)]="categoria">
             <option value="Abarrotes">Abarrotes</option>
-            <option value="Lácteos">Lácteos</option>
-            <option value="Bebidas">Bebidas</option>
-            <option value="Limpieza">Limpieza</option>
+            <option value="Lácteos y Derivados">Lácteos y Derivados</option>
+            <option value="Embutidos y Fiambrería">Embutidos y Fiambrería</option>
+            <option value="Panadería y Pastelería">Panadería y Pastelería</option>
+            <option value="Frutas y Verduras">Frutas y Verduras</option>
+            <option value="Bebidas sin alcohol">Bebidas sin alcohol</option>
+            <option value="Licores y Cervezas">Licores y Cervezas</option>
+            <option value="Snacks, Galletas y Golosinas">Snacks, Galletas y Golosinas</option>
+            <option value="Congelados y Helados">Congelados y Helados</option>
+            <option value="Limpieza del Hogar">Limpieza del Hogar</option>
+            <option value="Cuidado Personal e Higiene">Cuidado Personal e Higiene</option>
+            <option value="Mascotas">Mascotas</option>
+            <option value="Bazar, Misceláneos y Botiquín">Bazar, Misceláneos y Botiquín</option>
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="unidad">Unidad de medida</label>
-          <select id="unidad" class="form-select" [(ngModel)]="unidadMedida">
+          <label class="form-label etiqueta-campo" for="unidad">Unidad de medida</label>
+          <select id="unidad" class="form-select campo-prod" [(ngModel)]="unidadMedida">
             <option value="Unidad (u.)">Unidad (u.)</option>
             <option value="Kilogramo (kg)">Kilogramo (kg)</option>
             <option value="Litro (L)">Litro (L)</option>
@@ -48,107 +81,228 @@
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="ubicacion">Ubicación asignada *</label>
-          <select id="ubicacion" class="form-select" [(ngModel)]="ubicacionId">
+          <label class="form-label etiqueta-campo" for="ubicacion">Ubicación asignada *</label>
+          <select id="ubicacion" class="form-select campo-prod" [(ngModel)]="ubicacionId">
             @for (u of ubicaciones(); track u.id) {
               <option [ngValue]="u.id">{{ u.codigo }} - {{ u.nombre }}</option>
             }
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="precioVenta">Precio venta (S/)</label>
-          <input id="precioVenta" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="precioVenta" />
+          <label class="form-label etiqueta-campo" for="precioVenta">Precio de venta</label>
+          <div class="input-group">
+            <span class="input-group-text prefijo-prod">S/</span>
+            <input
+              id="precioVenta"
+              type="number"
+              step="0.1"
+              min="0"
+              class="form-control campo-prod cel-num"
+              [(ngModel)]="precioVenta"
+              (ngModelChange)="alCambiarPrecio()"
+            />
+          </div>
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="costoUnitario">Costo unitario (S/)</label>
-          <input id="costoUnitario" type="number" step="0.1" min="0" class="form-control" [(ngModel)]="costoUnitario" />
+          <label class="form-label etiqueta-campo" for="costoUnitario">Costo unitario (sin IGV)</label>
+          <div class="input-group">
+            <span class="input-group-text prefijo-prod">S/</span>
+            <input
+              id="costoUnitario"
+              type="number"
+              class="form-control campo-prod bg-light cel-num"
+              [value]="costoUnitario.toFixed(2)"
+              disabled
+            />
+          </div>
         </div>
         <div class="col-md-4">
-          <label class="form-label" for="stockMinimo">Stock mínimo</label>
-          <input id="stockMinimo" type="number" min="0" class="form-control" [(ngModel)]="stockMinimo" />
+          <label class="form-label etiqueta-campo" for="stockMinimo">Stock mínimo</label>
+          <div class="input-group">
+            <input
+              id="stockMinimo"
+              type="number"
+              min="0"
+              class="form-control campo-prod cel-num"
+              [(ngModel)]="stockMinimo"
+            />
+            <span class="input-group-text prefijo-prod">u.</span>
+          </div>
         </div>
         <div class="col-12">
-          <label class="form-label" for="descripcion">Descripción interna</label>
-          <input id="descripcion" class="form-control" [(ngModel)]="descripcion" placeholder="Observaciones de conservación o presentación" />
+          <label class="form-label etiqueta-campo" for="descripcion">Descripción interna</label>
+          <input
+            id="descripcion"
+            class="form-control campo-prod"
+            [(ngModel)]="descripcion"
+            placeholder="Observaciones de conservación o presentación"
+          />
         </div>
-        <div class="col-12">
-          <button type="button" class="btn btn-primary" (click)="guardar()">Guardar producto</button>
+        <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+          @if (editandoId() !== null) {
+            <button type="button" class="btn btn-outline-secondary btn-guardar-prod" (click)="cancelarEdicion()">
+              <i class="bi bi-x-lg me-1"></i>Cancelar
+            </button>
+          }
+          <button type="button" class="btn btn-primary fw-semibold btn-guardar-prod px-4" (click)="guardar()">
+            <i class="bi bi-floppy me-1"></i>
+            {{ editandoId() !== null ? 'Guardar cambios' : 'Guardar producto' }}
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="col-lg-4">
-    <div class="card p-4 h-100">
-      <h2 class="h6 mb-3">Reglas de alta</h2>
-      <ul class="small texto-suave ps-3 mb-3">
-        <li class="mb-2">El código de producto debe ser único en todo el catálogo.</li>
-        <li class="mb-2">La ubicación seleccionada debe existir y estar activa.</li>
-        <li class="mb-2">El stock inicial comienza en <strong>0</strong>. Luego registra una Entrada con lote y fecha de vencimiento.</li>
-      </ul>
-      <div class="p-3 rounded bg-light border small">
-        <strong>Stock inicial en cero:</strong> garantiza trazabilidad completa por lote en el Kardex.
+    <div class="card p-4 h-100 d-flex flex-column">
+      <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <i class="bi bi-shield-check text-primary"></i>
+        <h2 class="h6 fw-bold mb-0">Reglas de alta</h2>
+      </div>
+
+      <div class="d-flex flex-column gap-3 small texto-suave mb-3">
+        <div class="d-flex align-items-start gap-2">
+          <i class="bi bi-check-circle-fill icono-regla mt-1"></i>
+          <span>El código de producto debe ser único en todo el catálogo.</span>
+        </div>
+        <div class="d-flex align-items-start gap-2">
+          <i class="bi bi-check-circle-fill icono-regla mt-1"></i>
+          <span>La ubicación seleccionada debe existir y encontrarse activa.</span>
+        </div>
+        <div class="d-flex align-items-start gap-2">
+          <i class="bi bi-check-circle-fill icono-regla mt-1"></i>
+          <span>El costo unitario se calcula automáticamente descontando el 18% de IGV.</span>
+        </div>
+        <div class="d-flex align-items-start gap-2">
+          <i class="bi bi-check-circle-fill icono-regla mt-1"></i>
+          <span>El stock inicia en <strong class="text-dark">0 u.</strong> hasta registrar una entrada por lote.</span>
+        </div>
+      </div>
+
+      <div class="nota-reglas mt-auto small">
+        <div class="fw-semibold text-dark mb-1">
+          <i class="bi bi-info-circle me-1 text-primary"></i>Trazabilidad por lote
+        </div>
+        <span class="texto-suave">
+          Iniciar el stock en cero garantiza que cada unidad ingresada tenga lote y fecha de vencimiento registrados en el Kardex.
+        </span>
       </div>
     </div>
   </div>
 </div>
 
 <div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="h6 mb-0">Catálogo actual ({{ productos().length }})</h2>
-    <input
-      type="search"
-      class="form-control"
-      style="max-width: 280px"
-      placeholder="Buscar por código o nombre..."
-      (input)="alBuscar($event)"
-    />
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Catálogo actual</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} producto(s) registrado(s)</div>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <label class="small texto-suave text-nowrap mb-0" for="prodPorPagina">Mostrar</label>
+        <select
+          id="prodPorPagina"
+          class="form-select form-select-sm w-auto select-paginacion"
+          (change)="alCambiarTamano($event)"
+        >
+          @for (opcion of opcionesPorPagina; track opcion) {
+            <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+          }
+        </select>
+        <span class="small texto-suave text-nowrap">por página</span>
+      </div>
+      <div class="separador-toolbar d-none d-sm-block"></div>
+      <div class="buscador-prod">
+        <i class="bi bi-search icono-buscar"></i>
+        <input
+          type="search"
+          class="form-control campo-prod input-buscar"
+          placeholder="Buscar por código o nombre..."
+          (input)="alBuscar($event)"
+        />
+      </div>
+    </div>
   </div>
 
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="table-responsive tabla-prod-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-prod">
       <thead>
         <tr>
-          <th>Código</th>
+          <th class="text-nowrap">Código</th>
           <th>Producto</th>
-          <th>Ubicación</th>
-          <th class="text-end">Precio (S/)</th>
-          <th class="text-end">Stock vigente</th>
-          <th class="text-end">Mínimo</th>
-          <th>Estado</th>
-          <th class="text-end">Acción</th>
+          <th class="text-center">Ubicación</th>
+          <th class="text-center text-nowrap">Precio (S/)</th>
+          <th class="text-center text-nowrap">Stock vigente</th>
+          <th class="text-center">Mínimo</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">Acciones</th>
         </tr>
       </thead>
       <tbody>
-        @for (p of productos(); track p.id) {
+        @for (p of productosPaginados(); track p.id) {
           <tr>
-            <td class="fw-semibold">{{ p.codigo }}</td>
+            <td class="text-nowrap">
+              <span class="codigo-chip">{{ p.codigo }}</span>
+            </td>
             <td>
-              <div class="fw-semibold">{{ p.nombre }}</div>
+              <div class="fw-semibold text-dark">{{ p.nombre }}</div>
               <div class="small texto-suave">{{ p.categoria }} · {{ p.unidadMedida }}</div>
             </td>
-            <td>{{ p.ubicacionCodigo }}</td>
-            <td class="text-end">S/ {{ p.precioVenta.toFixed(2) }}</td>
-            <td class="text-end fw-semibold">
-              {{ p.stockVigente }}
+            <td class="text-center text-nowrap">
+              <span class="d-inline-flex align-items-center gap-1 small fw-semibold text-dark">
+                <i class="bi bi-geo-alt texto-suave"></i>{{ p.ubicacionCodigo }}
+              </span>
+            </td>
+            <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+              S/ {{ p.precioVenta.toFixed(2) }}
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span
+                class="fw-bold"
+                [class.text-danger]="p.bajoMinimo"
+                [class.text-dark]="!p.bajoMinimo"
+              >
+                {{ p.stockVigente }}
+              </span>
+              <span class="small texto-suave ms-1">u.</span>
               @if (p.stockVencido > 0) {
-                <span class="small text-danger d-block">{{ p.stockVencido }} venc.</span>
+                <span class="badge-vencido d-block mt-1">{{ p.stockVencido }} venc.</span>
               }
             </td>
-            <td class="text-end">{{ p.stockMinimo }}</td>
-            <td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-semibold text-dark">{{ p.stockMinimo }}</span>
+              <span class="small texto-suave ms-1">u.</span>
+            </td>
+            <td class="text-center text-nowrap">
               @if (!p.activo) {
                 <span class="pill pill-neutral">Inactivo</span>
+              } @else if (p.stockVigente <= 0) {
+                <span class="pill pill-no">Sin stock</span>
               } @else if (p.bajoMinimo) {
                 <span class="pill pill-warn">Bajo mínimo</span>
               } @else {
                 <span class="pill pill-ok">Disponible</span>
               }
             </td>
-            <td class="text-end">
-              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarEstado(p)">
-                {{ p.activo ? 'Desactivar' : 'Activar' }}
-              </button>
+            <td class="text-center text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-warning text-dark btn-tabla" (click)="editar(p)">
+                  <i class="bi bi-pencil-square me-1"></i>Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-tabla"
+                  [class.btn-secondary]="p.activo"
+                  [class.btn-success]="!p.activo"
+                  (click)="alternarEstado(p)"
+                >
+                  <i class="bi me-1" [class.bi-slash-circle]="p.activo" [class.bi-check-circle]="!p.activo"></i>
+                  {{ p.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+                <button type="button" class="btn btn-sm btn-danger btn-tabla" (click)="eliminar(p)">
+                  <i class="bi bi-trash me-1"></i>Eliminar
+                </button>
+              </div>
             </td>
           </tr>
         } @empty {
@@ -158,5 +312,69 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación del catálogo">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>

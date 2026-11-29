@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { InventarioService } from '../../servicios/inventario-service';
@@ -6,6 +6,7 @@ import { ProductoService } from '../../servicios/producto-service';
 import { UsuarioService } from '../../servicios/usuario-service';
 import { Lote } from '../../modelos/inventario';
 import { Producto } from '../../modelos/producto';
+import { formatearFecha } from '../../fechas';
 
 @Component({
   selector: 'app-inventario',
@@ -19,13 +20,56 @@ export class Inventario {
   private usuarioService = inject(UsuarioService);
 
   protected lotes = signal<Lote[]>([]);
+  protected formatearFecha = formatearFecha;
   protected productos = signal<Producto[]>([]);
   protected filtroSituacion = signal('');
   protected aviso = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  protected editandoId = signal<number | null>(null);
+
+  protected opcionesPorPagina = [5, 10, 25, 50, 100];
+  protected registrosPorPagina = signal(10);
+  protected paginaActual = signal(1);
+
+  protected totalRegistros = computed(() => this.lotes().length);
+
+  protected totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
+  );
+
+  protected lotesPaginados = computed(() => {
+    const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
+    return this.lotes().slice(inicio, inicio + this.registrosPorPagina());
+  });
+
+  protected desdeRegistro = computed(() => {
+    if (this.totalRegistros() === 0) return 0;
+    return (this.paginaActual() - 1) * this.registrosPorPagina() + 1;
+  });
+
+  protected hastaRegistro = computed(() =>
+    Math.min(this.paginaActual() * this.registrosPorPagina(), this.totalRegistros())
+  );
+
+  protected paginasVisibles = computed(() => {
+    const total = this.totalPaginas();
+    const actual = this.paginaActual();
+    const maxBotones = 5;
+    let inicio = Math.max(1, actual - Math.floor(maxBotones / 2));
+    let fin = Math.min(total, inicio + maxBotones - 1);
+    if (fin - inicio + 1 < maxBotones) {
+      inicio = Math.max(1, fin - maxBotones + 1);
+    }
+    const paginas: number[] = [];
+    for (let i = inicio; i <= fin; i++) {
+      paginas.push(i);
+    }
+    return paginas;
+  });
 
   protected productoId = 0;
   protected codigoLote = '';
   protected fechaVencimiento = '';
+  protected fechaMinimaVencimiento = this.calcularFechaMinima();
   protected cantidad = 10;
   protected costoUnitario = 0;
   protected observacion = '';
@@ -50,14 +94,31 @@ export class Inventario {
 
   protected cargarLotes(): void {
     this.inventarioService.listarLotes(this.filtroSituacion()).subscribe({
-      next: (lista) => this.lotes.set(lista),
+      next: (lista) => {
+        this.lotes.set(lista);
+        if (this.paginaActual() > this.totalPaginas()) {
+          this.paginaActual.set(this.totalPaginas());
+        }
+      },
       error: () => this.aviso.set({ tipo: 'error', texto: 'No se pudieron cargar los lotes.' }),
     });
   }
 
   protected alCambiarFiltro(evento: Event): void {
     this.filtroSituacion.set((evento.target as HTMLSelectElement).value);
+    this.paginaActual.set(1);
     this.cargarLotes();
+  }
+
+  protected alCambiarTamano(evento: Event): void {
+    const valor = Number((evento.target as HTMLSelectElement).value);
+    this.registrosPorPagina.set(valor > 0 ? valor : 10);
+    this.paginaActual.set(1);
+  }
+
+  protected irAPagina(pagina: number): void {
+    if (pagina < 1 || pagina > this.totalPaginas()) return;
+    this.paginaActual.set(pagina);
   }
 
   protected alCambiarProducto(): void {
@@ -67,37 +128,129 @@ export class Inventario {
     }
   }
 
-  protected registrarEntrada(): void {
+  protected guardar(): void {
     if (!this.productoId || !this.codigoLote.trim() || !this.fechaVencimiento || this.cantidad <= 0) {
       this.aviso.set({ tipo: 'error', texto: 'Completa producto, código de lote, fecha de vencimiento y cantidad.' });
       return;
     }
-    this.inventarioService
-      .registrarEntrada({
-        productoId: Number(this.productoId),
-        codigoLote: this.codigoLote.trim(),
-        fechaVencimiento: this.fechaVencimiento,
-        cantidad: Number(this.cantidad),
-        costoUnitario: Number(this.costoUnitario),
-        usuarioResponsable: this.usuarioService.usuarioActual().nombre,
-        observacion: this.observacion.trim(),
-      })
-      .subscribe({
-        next: (nuevo) => {
-          this.aviso.set({
-            tipo: 'ok',
-            texto: `Entrada registrada: lote ${nuevo.codigoLote} (+${nuevo.cantidadInicial} u.).`,
-          });
-          this.codigoLote = '';
-          this.fechaVencimiento = '';
-          this.cantidad = 10;
-          this.observacion = '';
+    if (this.fechaVencimiento < this.fechaMinimaVencimiento) {
+      this.aviso.set({
+        tipo: 'error',
+        texto: `La fecha de vencimiento debe ser al menos 6 meses posterior a hoy (desde ${this.formatearFecha(this.fechaMinimaVencimiento)}).`,
+      });
+      return;
+    }
+
+    const solicitud = {
+      productoId: Number(this.productoId),
+      codigoLote: this.codigoLote.trim(),
+      fechaVencimiento: this.fechaVencimiento,
+      cantidad: Number(this.cantidad),
+      costoUnitario: Number(this.costoUnitario),
+      usuarioResponsable: this.usuarioService.usuarioActual().nombre,
+      observacion: this.observacion.trim(),
+    };
+
+    const id = this.editandoId();
+    if (id !== null) {
+      this.inventarioService.actualizarLote(id, solicitud).subscribe({
+        next: (actualizado) => {
+          this.aviso.set({ tipo: 'ok', texto: `Lote ${actualizado.codigoLote} actualizado.` });
+          this.cancelarEdicion();
           this.cargarLotes();
         },
         error: (e: HttpErrorResponse) => {
-          const texto = e.status === 409 ? 'Ya existe un lote con ese código.' : 'No se pudo registrar la entrada.';
-          this.aviso.set({ tipo: 'error', texto });
+          this.aviso.set({ tipo: 'error', texto: this.mensajeError(e, 'No se pudo actualizar el lote.') });
         },
       });
+      return;
+    }
+
+    this.inventarioService.registrarEntrada(solicitud).subscribe({
+      next: (nuevo) => {
+        this.aviso.set({
+          tipo: 'ok',
+          texto: `Entrada registrada: lote ${nuevo.codigoLote} (+${nuevo.cantidadInicial} u.).`,
+        });
+        this.limpiarFormulario();
+        this.cargarLotes();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.aviso.set({ tipo: 'error', texto: this.mensajeError(e, 'No se pudo registrar la entrada.') });
+      },
+    });
+  }
+
+  protected editar(lote: Lote): void {
+    this.editandoId.set(lote.id);
+    this.productoId = lote.productoId;
+    this.codigoLote = lote.codigoLote;
+    this.fechaVencimiento = lote.fechaVencimiento;
+    this.cantidad = lote.cantidadDisponible > 0 ? lote.cantidadDisponible : 1;
+    this.costoUnitario = lote.costoUnitario;
+    this.observacion = '';
+    this.aviso.set(null);
+  }
+
+  protected cancelarEdicion(): void {
+    this.editandoId.set(null);
+    this.limpiarFormulario();
+  }
+
+  protected eliminar(lote: Lote): void {
+    if (!window.confirm(`¿Eliminar el lote ${lote.codigoLote} (${lote.productoNombre})?`)) {
+      return;
+    }
+    this.inventarioService.eliminarLote(lote.id).subscribe({
+      next: () => {
+        this.aviso.set({ tipo: 'ok', texto: `Lote ${lote.codigoLote} eliminado.` });
+        if (this.editandoId() === lote.id) {
+          this.cancelarEdicion();
+        }
+        this.cargarLotes();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.aviso.set({ tipo: 'error', texto: this.mensajeError(e, 'No se pudo eliminar el lote.') });
+      },
+    });
+  }
+
+  private limpiarFormulario(): void {
+    this.codigoLote = '';
+    this.fechaVencimiento = '';
+    this.cantidad = 10;
+    this.observacion = '';
+    if (this.productos().length > 0) {
+      this.productoId = this.productos()[0].id;
+      this.costoUnitario = this.productos()[0].costoUnitario;
+    }
+  }
+
+  private calcularFechaMinima(): string {
+    const fecha = new Date();
+    fecha.setMonth(fecha.getMonth() + 6);
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  private mensajeError(e: HttpErrorResponse, respaldo: string): string {
+    if (e.error && e.error.errores) {
+      const lista = Object.values(e.error.errores);
+      if (lista.length > 0) {
+        return lista.join(' · ');
+      }
+    }
+    if (e.error && e.error.mensaje) {
+      return e.error.mensaje;
+    }
+    if (e.status === 409) {
+      return 'Ya existe un lote con ese código o tiene ventas asociadas.';
+    }
+    if (e.status === 0) {
+      return 'No se pudo conectar con el servidor backend (puerto 8080).';
+    }
+    return `${respaldo} (HTTP ${e.status})`;
   }
 }

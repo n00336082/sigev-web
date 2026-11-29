@@ -25,3 +25,10 @@ export interface PedidoSolicitud {
   observacion: string;
   usuarioResponsable: string;
 }
+
+export interface RecepcionPedidoSolicitud {
+  cantidad: number;
+  codigoLote: string;
+  fechaVencimiento: string;
+  usuarioResponsable: string;
+}

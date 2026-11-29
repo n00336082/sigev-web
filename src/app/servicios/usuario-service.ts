@@ -48,11 +48,25 @@ export class UsuarioService {
   }
 
   crear(usuario: { nombre: string; correo: string; rol: string }): Observable<Usuario> {
-    return this.http.post<Usuario>(`${API_URL}/usuarios`, usuario);
+    return this.http.post<Usuario>(`${API_URL}/usuarios`, {
+      ...usuario,
+      activo: true,
+    });
+  }
+
+  actualizar(
+    id: number,
+    usuario: { nombre: string; correo: string; rol: string; activo: boolean }
+  ): Observable<Usuario> {
+    return this.http.put<Usuario>(`${API_URL}/usuarios/${id}`, usuario);
   }
 
   cambiarEstado(id: number, activo: boolean): Observable<Usuario> {
     const params = new HttpParams().set('activo', String(activo));
     return this.http.patch<Usuario>(`${API_URL}/usuarios/${id}/estado`, null, { params });
+  }
+
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/usuarios/${id}`);
   }
 }

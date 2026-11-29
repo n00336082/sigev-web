@@ -19,88 +19,194 @@
 <div class="row g-3 mb-4">
   <div class="col-md-4">
     <div class="kpi-card">
-      <div class="kpi-etiqueta">Lotes vencidos</div>
-      <div class="kpi-valor text-danger">{{ vencidos().length }}</div>
-      <div class="small texto-suave">Retenidos automáticamente del POS</div>
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-etiqueta">Lotes vencidos</div>
+          <div class="kpi-valor text-danger cel-num">{{ vencidos().length }}</div>
+          <div class="small texto-suave">Retenidos automáticamente del POS</div>
+        </div>
+        <span class="icono-kpi icono-kpi-danger">
+          <i class="bi bi-exclamation-octagon"></i>
+        </span>
+      </div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="kpi-card">
-      <div class="kpi-etiqueta">Costo expuesto</div>
-      <div class="kpi-valor">S/ {{ costoExpuesto().toFixed(2) }}</div>
-      <div class="small texto-suave">Pendiente de formalizar baja</div>
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-etiqueta">Costo expuesto</div>
+          <div class="kpi-valor cel-num">S/ {{ costoExpuesto().toFixed(2) }}</div>
+          <div class="small texto-suave">Pendiente de formalizar baja</div>
+        </div>
+        <span class="icono-kpi icono-kpi-neutral">
+          <i class="bi bi-cash-stack"></i>
+        </span>
+      </div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="kpi-card">
-      <div class="kpi-etiqueta">Próximos a vencer</div>
-      <div class="kpi-valor">{{ porVencer().length }}</div>
-      <div class="small texto-suave">Dentro de los próximos 15 días</div>
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-etiqueta">Próximos a vencer</div>
+          <div class="kpi-valor cel-num">{{ porVencer().length }}</div>
+          <div class="small texto-suave">Dentro de los próximos 15 días</div>
+        </div>
+        <span class="icono-kpi icono-kpi-warn">
+          <i class="bi bi-clock-history"></i>
+        </span>
+      </div>
     </div>
   </div>
 </div>
 
 @if (vencidos().length > 0) {
-  <div class="alert alert-warning mb-4" role="status">
-    <strong>Las unidades vencidas no están disponibles para venta.</strong>
-    Los lotes vencidos quedan retenidos automáticamente hasta que formalices su baja.
+  <div class="aviso-bloqueo mb-4 d-flex align-items-start gap-3" role="status">
+    <i class="bi bi-shield-exclamation fs-5 text-warning-emphasis flex-shrink-0 mt-1"></i>
+    <div class="small">
+      <strong class="d-block text-dark mb-1">Las unidades vencidas no están disponibles para venta.</strong>
+      <span class="texto-suave">
+        Los lotes vencidos quedan retenidos automáticamente en el punto de venta hasta que formalices su baja.
+      </span>
+    </div>
   </div>
 }
 
 @if (loteSeleccionado(); as sel) {
-  <div class="card p-4 mb-4 border-danger">
-    <h2 class="h6 mb-3">Registrar baja — {{ sel.productoNombre }} (Lote {{ sel.codigoLote }})</h2>
-    <div class="row g-3">
+  <div class="card p-4 mb-4 panel-baja">
+    <div class="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="badge-baja">
+            <i class="bi bi-box-arrow-down me-1"></i>Registrar baja
+          </span>
+          <h2 class="h6 fw-bold mb-0">{{ sel.productoNombre }}</h2>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap small texto-suave mt-2">
+          <span>
+            <i class="bi bi-upc-scan me-1"></i>Lote: <strong class="text-dark">{{ sel.codigoLote }}</strong>
+          </span>
+          <span>
+            <i class="bi bi-layers me-1"></i>Disponible: <strong class="text-dark">{{ sel.cantidadDisponible }} u.</strong>
+          </span>
+        </div>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="loteSeleccionado.set(null)"></button>
+    </div>
+
+    <div class="row g-3 align-items-end">
       <div class="col-md-3">
-        <label class="form-label" for="tipoBaja">Motivo de baja</label>
-        <select id="tipoBaja" class="form-select" [(ngModel)]="tipoBaja">
+        <label class="form-label etiqueta-campo" for="tipoBaja">Motivo de baja</label>
+        <select id="tipoBaja" class="form-select campo-cad" [(ngModel)]="tipoBaja">
           <option value="BAJA_VENCIMIENTO">Vencimiento</option>
           <option value="BAJA_DANO">Producto dañado / merma</option>
         </select>
       </div>
       <div class="col-md-2">
-        <label class="form-label" for="cantBaja">Cantidad (máx. {{ sel.cantidadDisponible }})</label>
-        <input id="cantBaja" type="number" min="1" [max]="sel.cantidadDisponible" class="form-control" [(ngModel)]="cantidadBaja" />
+        <label class="form-label etiqueta-campo" for="cantBaja">Cantidad (máx. {{ sel.cantidadDisponible }})</label>
+        <div class="input-group">
+          <input
+            id="cantBaja"
+            type="number"
+            min="1"
+            [max]="sel.cantidadDisponible"
+            class="form-control campo-cad cel-num"
+            [(ngModel)]="cantidadBaja"
+          />
+          <span class="input-group-text prefijo-cad">u.</span>
+        </div>
       </div>
-      <div class="col-md-5">
-        <label class="form-label" for="obsBaja">Observación</label>
-        <input id="obsBaja" class="form-control" [(ngModel)]="observacion" placeholder="Detalle del retiro o daño" />
+      <div class="col-md-4">
+        <label class="form-label etiqueta-campo" for="obsBaja">Observación</label>
+        <input
+          id="obsBaja"
+          class="form-control campo-cad"
+          [(ngModel)]="observacion"
+          placeholder="Detalle del retiro o daño"
+        />
       </div>
-      <div class="col-md-2 d-flex align-items-end gap-2">
-        <button type="button" class="btn btn-danger w-100" (click)="confirmarBaja()">Confirmar</button>
-        <button type="button" class="btn btn-outline-secondary" (click)="loteSeleccionado.set(null)">Cancelar</button>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="button" class="btn btn-danger fw-semibold w-100 btn-accion-cad" (click)="confirmarBaja()">
+          <i class="bi bi-check-circle me-1"></i>Confirmar baja
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-cancelar-cad"
+          (click)="loteSeleccionado.set(null)"
+          title="Cancelar"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
     </div>
   </div>
 }
 
 <div class="card p-4">
-  <h2 class="h6 mb-3">Control por lote activo</h2>
-  <div class="table-responsive">
-    <table class="table table-hover mb-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Control por lote activo</h2>
+      <div class="small texto-suave">{{ totalRegistros() }} lote(s) con existencias activas</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="small texto-suave text-nowrap mb-0" for="cadPorPagina">Mostrar</label>
+      <select
+        id="cadPorPagina"
+        class="form-select form-select-sm w-auto select-paginacion"
+        (change)="alCambiarTamano($event)"
+      >
+        @for (opcion of opcionesPorPagina; track opcion) {
+          <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+        }
+      </select>
+      <span class="small texto-suave text-nowrap">por página</span>
+    </div>
+  </div>
+
+  <div class="table-responsive tabla-cad-wrap">
+    <table class="table table-hover align-middle mb-0 tabla-cad">
       <thead>
         <tr>
           <th>Producto / Lote</th>
-          <th>Ubicación</th>
-          <th class="text-end">Unidades</th>
-          <th>Vencimiento</th>
-          <th class="text-end">Costo expuesto</th>
-          <th>Situación</th>
-          <th class="text-end">Acción</th>
+          <th class="text-center">Ubicación</th>
+          <th class="text-center">Unidades</th>
+          <th class="text-center">Vencimiento</th>
+          <th class="text-center text-nowrap">Costo expuesto</th>
+          <th class="text-center">Situación</th>
+          <th class="text-center">Acción</th>
         </tr>
       </thead>
       <tbody>
-        @for (l of lotes(); track l.id) {
+        @for (l of lotesPaginados(); track l.id) {
           <tr>
             <td>
-              <div class="fw-semibold">{{ l.productoNombre }}</div>
-              <div class="small texto-suave">Lote {{ l.codigoLote }}</div>
+              <div class="fw-semibold text-dark">{{ l.productoNombre }}</div>
+              <div class="mt-1">
+                <span class="chip-lote">{{ l.codigoLote }}</span>
+              </div>
             </td>
-            <td>{{ l.ubicacionCodigo }}</td>
-            <td class="text-end fw-semibold">{{ l.cantidadDisponible }} u.</td>
-            <td>{{ l.fechaVencimiento }}</td>
-            <td class="text-end">S/ {{ l.costoExpuesto.toFixed(2) }}</td>
-            <td>
+            <td class="text-center text-nowrap">
+              <span class="d-inline-flex align-items-center gap-1 small fw-semibold text-dark">
+                <i class="bi bi-geo-alt texto-suave"></i>{{ l.ubicacionCodigo }}
+              </span>
+            </td>
+            <td class="text-center text-nowrap cel-num">
+              <span class="fw-bold text-dark">{{ l.cantidadDisponible }}</span>
+              <span class="small texto-suave ms-1">u.</span>
+            </td>
+            <td
+              class="text-center small text-nowrap cel-num"
+              [class.text-danger]="l.situacion === 'VENCIDO'"
+              [class.fw-semibold]="l.situacion === 'VENCIDO'"
+              [class.text-dark]="l.situacion !== 'VENCIDO'"
+            >
+              {{ formatearFecha(l.fechaVencimiento) }}
+            </td>
+            <td class="text-center fw-semibold text-dark text-nowrap cel-num">
+              S/ {{ l.costoExpuesto.toFixed(2) }}
+            </td>
+            <td class="text-center text-nowrap">
               @if (l.situacion === 'VENCIDO') {
                 <span class="pill pill-no">Vencido ({{ -l.diasRestantes }} d)</span>
               } @else if (l.situacion === 'POR_VENCER') {
@@ -109,9 +215,9 @@
                 <span class="pill pill-ok">Vigente ({{ l.diasRestantes }} d)</span>
               }
             </td>
-            <td class="text-end">
-              <button type="button" class="btn btn-sm btn-outline-danger" (click)="prepararBaja(l)">
-                Registrar baja
+            <td class="text-center text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-tabla" (click)="prepararBaja(l)">
+                <i class="bi bi-box-arrow-down me-1"></i>Registrar baja
               </button>
             </td>
           </tr>
@@ -122,5 +228,69 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
+    <div class="small texto-suave">
+      Mostrando <span class="fw-semibold text-dark">{{ desdeRegistro() }}</span> -
+      <span class="fw-semibold text-dark">{{ hastaRegistro() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalRegistros() }}</span> registros
+      <span class="mx-1">·</span>
+      Página <span class="fw-semibold text-dark">{{ paginaActual() }}</span> de
+      <span class="fw-semibold text-dark">{{ totalPaginas() }}</span>
+    </div>
+    <nav aria-label="Paginación de lotes activos">
+      <ul class="pagination pagination-sm mb-0 gap-1">
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(1)"
+            [disabled]="paginaActual() === 1"
+            title="Primera página"
+          >
+            &laquo;
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === 1">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1"
+          >
+            Anterior
+          </button>
+        </li>
+        @for (pag of paginasVisibles(); track pag) {
+          <li class="page-item" [class.active]="pag === paginaActual()">
+            <button type="button" class="page-link" (click)="irAPagina(pag)">
+              {{ pag }}
+            </button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()"
+          >
+            Siguiente
+          </button>
+        </li>
+        <li class="page-item" [class.disabled]="paginaActual() === totalPaginas()">
+          <button
+            type="button"
+            class="page-link"
+            (click)="irAPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()"
+            title="Última página"
+          >
+            &raquo;
+          </button>
+        </li>
+      </ul>
+    </nav>
   </div>
 </div>
