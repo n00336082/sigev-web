@@ -142,6 +142,66 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 0 0 0.2rem rgba(13, 148, 136, 0.2);
 }
 
+.separador-toolbar-global {
+  width: 1px;
+  height: 22px;
+  background-color: #e2e8f0;
+}
+
+.buscador-tabla-global {
+  position: relative;
+  width: 260px;
+  flex-shrink: 0;
+}
+
+.buscador-tabla-ancho {
+  width: 280px;
+}
+
+.icono-buscar-global {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+
+.input-buscar-global {
+  height: 34px;
+  padding-left: 2.15rem;
+  border-color: #dbe2ea;
+  border-radius: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.btn-excel-global {
+  height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 0.45rem;
+  background-color: #15803d;
+  border: 1px solid #15803d;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.btn-excel-global:hover {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.btn-excel-global:disabled {
+  opacity: 0.5;
+  color: #ffffff;
+}
+
 @media print {
   .no-imprimir {
     display: none !important;

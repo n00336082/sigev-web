@@ -14,6 +14,7 @@ export interface Lote {
   diasRestantes: number;
   estado: string;
   situacion: string;
+  observacion?: string;
 }
 
 export interface EntradaLoteSolicitud {

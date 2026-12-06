@@ -78,6 +78,34 @@
   font-weight: 500;
 }
 
+.separador-toolbar {
+  width: 1px;
+  height: 22px;
+  background-color: #e2e8f0;
+}
+
+.buscador-usu {
+  position: relative;
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.icono-buscar {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+
+.input-buscar {
+  height: 34px;
+  padding-left: 2.15rem;
+  font-size: 0.85rem;
+}
+
 .select-paginacion {
   height: 34px;
   border-color: #dbe2ea;

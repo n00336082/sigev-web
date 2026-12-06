@@ -2,7 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { UbicacionService } from '../../servicios/ubicacion-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Ubicacion } from '../../modelos/ubicacion';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-ubicaciones',
@@ -12,6 +14,7 @@ import { Ubicacion } from '../../modelos/ubicacion';
 })
 export class Ubicaciones {
   private ubicacionService = inject(UbicacionService);
+  protected authService = inject(AuthService);
 
   protected ubicaciones = signal<Ubicacion[]>([]);
   protected activas = computed(() => this.ubicaciones().filter((u) => u.activa).length);
@@ -21,8 +24,21 @@ export class Ubicaciones {
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
   protected paginaActual = signal(1);
+  protected busqueda = signal('');
+  protected filtroEstado = signal('');
 
-  protected totalRegistros = computed(() => this.ubicaciones().length);
+  protected ubicacionesFiltradas = computed(() => {
+    const termino = this.busqueda().trim().toLowerCase();
+    const estado = this.filtroEstado();
+    return this.ubicaciones().filter((u) => {
+      if (estado === 'ACTIVA' && !u.activa) return false;
+      if (estado === 'INACTIVA' && u.activa) return false;
+      if (!termino) return true;
+      return u.nombre.toLowerCase().includes(termino);
+    });
+  });
+
+  protected totalRegistros = computed(() => this.ubicacionesFiltradas().length);
 
   protected totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
@@ -30,7 +46,7 @@ export class Ubicaciones {
 
   protected ubicacionesPaginadas = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
-    return this.ubicaciones().slice(inicio, inicio + this.registrosPorPagina());
+    return this.ubicacionesFiltradas().slice(inicio, inicio + this.registrosPorPagina());
   });
 
   protected desdeRegistro = computed(() => {
@@ -83,6 +99,31 @@ export class Ubicaciones {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
     this.paginaActual.set(1);
+  }
+
+  protected alBuscar(evento: Event): void {
+    this.busqueda.set((evento.target as HTMLInputElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected alCambiarEstado(evento: Event): void {
+    this.filtroEstado.set((evento.target as HTMLSelectElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected exportarExcel(): void {
+    const filas = this.ubicacionesFiltradas().map((u) => [
+      u.codigo,
+      u.nombre,
+      u.zona,
+      u.activa ? 'Activa' : 'Inactiva',
+    ]);
+    exportarTablaExcel(
+      'sigev_ubicaciones',
+      'Ubicaciones existentes',
+      ['Código', 'Nombre / Estante', 'Zona', 'Estado'],
+      filas
+    );
   }
 
   protected irAPagina(pagina: number): void {

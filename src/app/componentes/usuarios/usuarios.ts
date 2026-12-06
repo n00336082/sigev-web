@@ -20,8 +20,21 @@ export class Usuarios {
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
   protected paginaActual = signal(1);
+  protected busqueda = signal('');
+  protected filtroEstado = signal('');
 
-  protected totalRegistros = computed(() => this.usuarios().length);
+  protected usuariosFiltrados = computed(() => {
+    const termino = this.busqueda().trim().toLowerCase();
+    const estado = this.filtroEstado();
+    return this.usuarios().filter((u) => {
+      if (estado === 'ACTIVO' && !u.activo) return false;
+      if (estado === 'INACTIVO' && u.activo) return false;
+      if (!termino) return true;
+      return u.nombre.toLowerCase().includes(termino);
+    });
+  });
+
+  protected totalRegistros = computed(() => this.usuariosFiltrados().length);
 
   protected totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
@@ -29,7 +42,7 @@ export class Usuarios {
 
   protected usuariosPaginados = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
-    return this.usuarios().slice(inicio, inicio + this.registrosPorPagina());
+    return this.usuariosFiltrados().slice(inicio, inicio + this.registrosPorPagina());
   });
 
   protected desdeRegistro = computed(() => {
@@ -82,6 +95,16 @@ export class Usuarios {
   protected alCambiarTamano(evento: Event): void {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
+    this.paginaActual.set(1);
+  }
+
+  protected alBuscar(evento: Event): void {
+    this.busqueda.set((evento.target as HTMLInputElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected alCambiarEstado(evento: Event): void {
+    this.filtroEstado.set((evento.target as HTMLSelectElement).value);
     this.paginaActual.set(1);
   }
 

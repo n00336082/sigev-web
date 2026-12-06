@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { InventarioService } from '../../servicios/inventario-service';
 import { ProductoService } from '../../servicios/producto-service';
+import { AuthService } from '../../servicios/auth-service';
 import { MovimientoKardex } from '../../modelos/inventario';
 import { Producto } from '../../modelos/producto';
 import { formatearFechaHora } from '../../fechas';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-kardex',
@@ -14,6 +16,7 @@ import { formatearFechaHora } from '../../fechas';
 export class Kardex {
   private inventarioService = inject(InventarioService);
   private productoService = inject(ProductoService);
+  protected authService = inject(AuthService);
 
   protected movimientos = signal<MovimientoKardex[]>([]);
   protected formatearFechaHora = formatearFechaHora;
@@ -96,5 +99,42 @@ export class Kardex {
   protected irAPagina(pagina: number): void {
     if (pagina < 1 || pagina > this.totalPaginas()) return;
     this.paginaActual.set(pagina);
+  }
+
+  protected exportarExcel(): void {
+    const etiquetas: Record<string, string> = {
+      ENTRADA: 'Entrada',
+      VENTA: 'Venta (FEFO)',
+      BAJA_VENCIMIENTO: 'Baja por vencimiento',
+      BAJA_DANO: 'Baja por daño',
+      DEVOLUCION: 'Devolución',
+    };
+    const filas = this.movimientos().map((m) => [
+      this.formatearFechaHora(m.fechaHora),
+      etiquetas[m.tipo] ?? m.tipo,
+      m.producto.codigo,
+      m.producto.nombre,
+      m.lote ? m.lote.codigoLote : '-',
+      m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad,
+      m.stockResultante,
+      m.usuarioResponsable,
+      m.observacion ?? '',
+    ]);
+    exportarTablaExcel(
+      'sigev_kardex_movimientos',
+      'Historial de movimientos del Kardex',
+      [
+        'Fecha / Hora',
+        'Tipo',
+        'Código Producto',
+        'Producto',
+        'Lote',
+        'Cantidad',
+        'Stock Resultante',
+        'Usuario',
+        'Observación',
+      ],
+      filas
+    );
   }
 }

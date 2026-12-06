@@ -5,6 +5,7 @@ import { UsuarioService } from '../../servicios/usuario-service';
 import { AuthService } from '../../servicios/auth-service';
 import { Lote } from '../../modelos/inventario';
 import { formatearFecha } from '../../fechas';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-caducidad',
@@ -29,8 +30,17 @@ export class Caducidad {
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
   protected paginaActual = signal(1);
+  protected filtroSituacion = signal('');
 
-  protected totalRegistros = computed(() => this.lotes().length);
+  protected lotesFiltrados = computed(() => {
+    const situacion = this.filtroSituacion();
+    if (!situacion) {
+      return this.lotes();
+    }
+    return this.lotes().filter((l) => l.situacion === situacion);
+  });
+
+  protected totalRegistros = computed(() => this.lotesFiltrados().length);
 
   protected totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
@@ -38,7 +48,7 @@ export class Caducidad {
 
   protected lotesPaginados = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
-    return this.lotes().slice(inicio, inicio + this.registrosPorPagina());
+    return this.lotesFiltrados().slice(inicio, inicio + this.registrosPorPagina());
   });
 
   protected desdeRegistro = computed(() => {
@@ -83,7 +93,12 @@ export class Caducidad {
   protected cargar(): void {
     this.inventarioService.listarLotes().subscribe({
       next: (lista) => {
-        const activos = lista.filter((l) => l.cantidadDisponible > 0 && l.estado === 'ACTIVO');
+        const activos = lista
+          .filter((l) => l.cantidadDisponible > 0 && l.estado === 'ACTIVO')
+          .sort((a, b) => {
+            const cmp = a.fechaVencimiento.localeCompare(b.fechaVencimiento);
+            return cmp !== 0 ? cmp : a.id - b.id;
+          });
         this.lotes.set(activos);
         if (this.paginaActual() > this.totalPaginas()) {
           this.paginaActual.set(this.totalPaginas());
@@ -97,6 +112,45 @@ export class Caducidad {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
     this.paginaActual.set(1);
+  }
+
+  protected alCambiarSituacion(evento: Event): void {
+    this.filtroSituacion.set((evento.target as HTMLSelectElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected exportarExcel(): void {
+    const filas = this.lotesFiltrados().map((l) => {
+      const situacion =
+        l.situacion === 'VENCIDO'
+          ? `Vencido (${-l.diasRestantes} d)`
+          : l.situacion === 'POR_VENCER'
+            ? `Por vencer (${l.diasRestantes} d)`
+            : `Vigente (${l.diasRestantes} d)`;
+      return [
+        l.productoNombre,
+        l.codigoLote,
+        l.ubicacionCodigo,
+        l.cantidadDisponible,
+        this.formatearFecha(l.fechaVencimiento),
+        l.costoExpuesto.toFixed(2),
+        situacion,
+      ];
+    });
+    exportarTablaExcel(
+      'sigev_control_caducidad',
+      'Control por lote activo (Caducidad y mermas)',
+      [
+        'Producto',
+        'Código Lote',
+        'Ubicación',
+        'Unidades',
+        'Vencimiento',
+        'Costo Expuesto (S/)',
+        'Situación',
+      ],
+      filas
+    );
   }
 
   protected irAPagina(pagina: number): void {

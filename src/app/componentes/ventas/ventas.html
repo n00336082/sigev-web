@@ -345,20 +345,51 @@
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
     <div>
       <h2 class="h6 fw-bold mb-0">Comprobantes / Facturas emitidas</h2>
-      <div class="small texto-suave">{{ totalRegistros() }} comprobante(s) registrado(s)</div>
+      <div class="small texto-suave">{{ totalRegistros() }} comprobante(s) encontrado(s)</div>
     </div>
-    <div class="d-flex align-items-center gap-2">
-      <label class="small texto-suave text-nowrap mb-0" for="venPorPagina">Mostrar</label>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <label class="small texto-suave text-nowrap mb-0" for="venPorPagina">Mostrar</label>
+        <select
+          id="venPorPagina"
+          class="form-select form-select-sm w-auto select-paginacion"
+          (change)="alCambiarTamano($event)"
+        >
+          @for (opcion of opcionesPorPagina; track opcion) {
+            <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+          }
+        </select>
+        <span class="small texto-suave text-nowrap">por página</span>
+      </div>
+      <div class="separador-toolbar-global d-none d-sm-block"></div>
       <select
-        id="venPorPagina"
         class="form-select form-select-sm w-auto select-paginacion"
-        (change)="alCambiarTamano($event)"
+        aria-label="Filtrar comprobantes por estado"
+        (change)="alCambiarEstado($event)"
       >
-        @for (opcion of opcionesPorPagina; track opcion) {
-          <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
-        }
+        <option value="">Todos los estados</option>
+        <option value="COMPLETADA">Completadas</option>
+        <option value="DEVUELTA">Devueltas</option>
       </select>
-      <span class="small texto-suave text-nowrap">por página</span>
+      <div class="buscador-tabla-global">
+        <i class="bi bi-search icono-buscar-global"></i>
+        <input
+          type="search"
+          class="form-control input-buscar-global"
+          placeholder="Buscar por nro. comprobante..."
+          (input)="alBuscarComprobante($event)"
+        />
+      </div>
+      @if (authService.tieneRol('ADMINISTRADOR')) {
+        <button
+          type="button"
+          class="btn btn-sm btn-excel-global"
+          [disabled]="ventasFiltradas().length === 0"
+          (click)="exportarExcel()"
+        >
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+      }
     </div>
   </div>
 
@@ -427,7 +458,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="7" class="text-center texto-suave py-4">Aún no se han registrado ventas</td>
+            <td colspan="7" class="text-center texto-suave py-4">No se encontraron comprobantes con ese criterio</td>
           </tr>
         }
       </tbody>

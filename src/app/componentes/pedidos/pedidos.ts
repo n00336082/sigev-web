@@ -5,10 +5,12 @@ import { PedidoService } from '../../servicios/pedido-service';
 import { ProductoService } from '../../servicios/producto-service';
 import { ProveedorService } from '../../servicios/proveedor-service';
 import { UsuarioService } from '../../servicios/usuario-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Pedido } from '../../modelos/pedido';
 import { Producto } from '../../modelos/producto';
 import { Proveedor } from '../../modelos/proveedor';
 import { formatearFecha } from '../../fechas';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-pedidos',
@@ -21,6 +23,7 @@ export class Pedidos {
   private productoService = inject(ProductoService);
   private proveedorService = inject(ProveedorService);
   private usuarioService = inject(UsuarioService);
+  protected authService = inject(AuthService);
 
   protected pedidos = signal<Pedido[]>([]);
   protected formatearFecha = formatearFecha;
@@ -41,8 +44,24 @@ export class Pedidos {
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
   protected paginaActual = signal(1);
+  protected filtroEstado = signal('');
+  protected busquedaPedido = signal('');
 
-  protected totalRegistros = computed(() => this.pedidos().length);
+  protected pedidosFiltrados = computed(() => {
+    const estado = this.filtroEstado();
+    const termino = this.busquedaPedido().trim().toLowerCase();
+    return this.pedidos().filter((ped) => {
+      if (estado && ped.estado !== estado) return false;
+      if (!termino) return true;
+      return (
+        ped.producto.nombre.toLowerCase().includes(termino) ||
+        ped.producto.codigo.toLowerCase().includes(termino) ||
+        ped.proveedor.toLowerCase().includes(termino)
+      );
+    });
+  });
+
+  protected totalRegistros = computed(() => this.pedidosFiltrados().length);
 
   protected totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
@@ -50,7 +69,7 @@ export class Pedidos {
 
   protected pedidosPaginados = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
-    return this.pedidos().slice(inicio, inicio + this.registrosPorPagina());
+    return this.pedidosFiltrados().slice(inicio, inicio + this.registrosPorPagina());
   });
 
   protected desdeRegistro = computed(() => {
@@ -87,7 +106,7 @@ export class Pedidos {
 
   protected proveedor = '';
   protected productoId = 0;
-  protected cantidadSolicitada = 30;
+  protected cantidadSolicitada = 0;
   protected precioProveedor = 0;
   protected tipoCredito = 'CONTADO';
   protected observacion = '';
@@ -103,10 +122,6 @@ export class Pedidos {
     this.proveedorService.listar().subscribe({
       next: (lista) => {
         this.proveedores.set(lista);
-        const activos = lista.filter((p) => p.activo);
-        if (!this.proveedor && activos.length > 0) {
-          this.proveedor = activos[0].razonSocial;
-        }
       },
       error: () => this.proveedores.set([]),
     });
@@ -262,10 +277,6 @@ export class Pedidos {
     this.productoService.listar().subscribe({
       next: (lista) => {
         this.productos.set(lista);
-        if (lista.length > 0 && this.productoId === 0) {
-          this.productoId = lista[0].id;
-          this.precioProveedor = this.calcularPrecioRecomendado(lista[0].precioVenta);
-        }
       },
       error: () => this.productos.set([]),
     });
@@ -273,9 +284,7 @@ export class Pedidos {
 
   protected alCambiarProducto(): void {
     const producto = this.productoSeleccionado();
-    if (producto) {
-      this.precioProveedor = this.calcularPrecioRecomendado(producto.precioVenta);
-    }
+    this.precioProveedor = producto ? this.calcularPrecioRecomendado(producto.precioVenta) : 0;
   }
 
   protected productoSeleccionado(): Producto | undefined {
@@ -349,6 +358,56 @@ export class Pedidos {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
     this.paginaActual.set(1);
+  }
+
+  protected alCambiarEstado(evento: Event): void {
+    this.filtroEstado.set((evento.target as HTMLSelectElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected alBuscarPedido(evento: Event): void {
+    this.busquedaPedido.set((evento.target as HTMLInputElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected exportarExcel(): void {
+    const filas = this.pedidosFiltrados().map((ped) => [
+      ped.id,
+      this.formatearFecha(ped.fechaEmision),
+      ped.producto.codigo,
+      ped.producto.nombre,
+      ped.proveedor,
+      ped.precioProveedor.toFixed(2),
+      ped.tipoCredito === 'CONTADO' ? 'Al contado' : 'Depósito en plazos',
+      ped.cantidadRecibida,
+      ped.cantidadSolicitada,
+      ped.estado === 'COMPLETADO'
+        ? 'Completado'
+        : ped.estado === 'PARCIAL'
+          ? 'Parcial'
+          : 'Pendiente',
+      ped.usuarioResponsable,
+      ped.observacion ?? '',
+    ]);
+    exportarTablaExcel(
+      'sigev_pedidos_proveedores',
+      'Pedidos registrados a proveedores',
+      [
+        'ID',
+        'Fecha Emisión',
+        'Código Producto',
+        'Producto',
+        'Proveedor',
+        'Precio Prov. (S/)',
+        'Crédito',
+        'Recibido',
+        'Solicitado',
+        'Estado',
+        'Usuario',
+        'Observación',
+      ],
+      filas
+    );
   }
 
   protected irAPagina(pagina: number): void {
@@ -529,15 +588,12 @@ export class Pedidos {
   }
 
   private limpiarFormulario(): void {
-    const activos = this.proveedoresActivos();
-    this.proveedor = activos.length > 0 ? activos[0].razonSocial : '';
-    this.cantidadSolicitada = 30;
+    this.proveedor = '';
+    this.productoId = 0;
+    this.precioProveedor = 0;
+    this.cantidadSolicitada = 0;
     this.tipoCredito = 'CONTADO';
     this.observacion = '';
-    if (this.productos().length > 0) {
-      this.productoId = this.productos()[0].id;
-      this.precioProveedor = this.calcularPrecioRecomendado(this.productos()[0].precioVenta);
-    }
   }
 
   private calcularFechaMinima(): string {

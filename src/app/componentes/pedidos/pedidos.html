@@ -278,6 +278,7 @@
         [(ngModel)]="productoId"
         (ngModelChange)="alCambiarProducto()"
       >
+        <option [ngValue]="0" disabled>Selecciona un producto</option>
         @for (p of productos(); track p.id) {
           <option [ngValue]="p.id">{{ p.codigo }} - {{ p.nombre }}</option>
         }
@@ -478,20 +479,52 @@
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
     <div>
       <h2 class="h6 fw-bold mb-0">Pedidos registrados</h2>
-      <div class="small texto-suave">{{ totalRegistros() }} orden(es) emitida(s) a proveedores</div>
+      <div class="small texto-suave">{{ totalRegistros() }} orden(es) encontrada(s)</div>
     </div>
-    <div class="d-flex align-items-center gap-2">
-      <label class="small texto-suave text-nowrap mb-0" for="pedPorPagina">Mostrar</label>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <label class="small texto-suave text-nowrap mb-0" for="pedPorPagina">Mostrar</label>
+        <select
+          id="pedPorPagina"
+          class="form-select form-select-sm w-auto select-paginacion"
+          (change)="alCambiarTamano($event)"
+        >
+          @for (opcion of opcionesPorPagina; track opcion) {
+            <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+          }
+        </select>
+        <span class="small texto-suave text-nowrap">por página</span>
+      </div>
+      <div class="separador-toolbar-global d-none d-sm-block"></div>
       <select
-        id="pedPorPagina"
         class="form-select form-select-sm w-auto select-paginacion"
-        (change)="alCambiarTamano($event)"
+        aria-label="Filtrar pedidos por estado"
+        (change)="alCambiarEstado($event)"
       >
-        @for (opcion of opcionesPorPagina; track opcion) {
-          <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
-        }
+        <option value="">Todos los estados</option>
+        <option value="PENDIENTE">Pendientes</option>
+        <option value="PARCIAL">Parciales</option>
+        <option value="COMPLETADO">Completados</option>
       </select>
-      <span class="small texto-suave text-nowrap">por página</span>
+      <div class="buscador-tabla-global buscador-tabla-ancho">
+        <i class="bi bi-search icono-buscar-global"></i>
+        <input
+          type="search"
+          class="form-control input-buscar-global"
+          placeholder="Buscar por producto o proveedor..."
+          (input)="alBuscarPedido($event)"
+        />
+      </div>
+      @if (authService.tieneRol('ADMINISTRADOR')) {
+        <button
+          type="button"
+          class="btn btn-sm btn-excel-global"
+          [disabled]="pedidosFiltrados().length === 0"
+          (click)="exportarExcel()"
+        >
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+      }
     </div>
   </div>
 

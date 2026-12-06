@@ -8,6 +8,7 @@ import { AuthService } from '../../servicios/auth-service';
 import { Lote } from '../../modelos/inventario';
 import { Producto } from '../../modelos/producto';
 import { formatearFecha } from '../../fechas';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-inventario',
@@ -27,6 +28,10 @@ export class Inventario {
   protected filtroSituacion = signal('');
   protected aviso = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
   protected editandoId = signal<number | null>(null);
+  protected fechaIngresoEdicion = signal<string | null>(null);
+  protected fechaMinimaVencimiento = computed(() =>
+    this.calcularFechaMinima(this.fechaIngresoEdicion())
+  );
 
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
@@ -71,7 +76,6 @@ export class Inventario {
   protected productoId = 0;
   protected codigoLote = '';
   protected fechaVencimiento = '';
-  protected fechaMinimaVencimiento = this.calcularFechaMinima();
   protected cantidad = 10;
   protected costoUnitario = 0;
   protected observacion = '';
@@ -97,7 +101,11 @@ export class Inventario {
   protected cargarLotes(): void {
     this.inventarioService.listarLotes(this.filtroSituacion()).subscribe({
       next: (lista) => {
-        this.lotes.set(lista);
+        const ordenados = [...lista].sort((a, b) => {
+          const cmp = b.fechaIngreso.localeCompare(a.fechaIngreso);
+          return cmp !== 0 ? cmp : b.id - a.id;
+        });
+        this.lotes.set(ordenados);
         if (this.paginaActual() > this.totalPaginas()) {
           this.paginaActual.set(this.totalPaginas());
         }
@@ -123,6 +131,54 @@ export class Inventario {
     this.paginaActual.set(pagina);
   }
 
+  protected exportarExcel(): void {
+    const filas = this.lotes().map((l) => {
+      const situacion =
+        l.situacion === 'VIGENTE'
+          ? `Vigente (${l.diasRestantes} d)`
+          : l.situacion === 'POR_VENCER'
+            ? `Por vencer (${l.diasRestantes} d)`
+            : l.situacion === 'VENCIDO'
+              ? 'Vencido'
+              : l.situacion === 'AGOTADO'
+                ? 'Agotado'
+                : 'Dado de baja';
+      return [
+        l.productoCodigo,
+        l.productoNombre,
+        l.codigoLote,
+        l.ubicacionCodigo,
+        this.formatearFecha(l.fechaIngreso),
+        this.formatearFecha(l.fechaVencimiento),
+        l.cantidadDisponible,
+        l.cantidadInicial,
+        l.costoUnitario.toFixed(2),
+        l.costoExpuesto.toFixed(2),
+        situacion,
+        l.observacion ?? '',
+      ];
+    });
+    exportarTablaExcel(
+      'sigev_lotes_registrados',
+      'Existencias por lote registrados',
+      [
+        'Código Producto',
+        'Producto',
+        'Lote',
+        'Ubicación',
+        'Ingreso',
+        'Vencimiento',
+        'Disponible',
+        'Inicial',
+        'Costo Unit. (S/)',
+        'Valor (S/)',
+        'Situación',
+        'Observación',
+      ],
+      filas
+    );
+  }
+
   protected alCambiarProducto(): void {
     const encontrado = this.productos().find((p) => p.id === Number(this.productoId));
     if (encontrado) {
@@ -135,10 +191,12 @@ export class Inventario {
       this.aviso.set({ tipo: 'error', texto: 'Completa producto, código de lote, fecha de vencimiento y cantidad.' });
       return;
     }
-    if (this.fechaVencimiento < this.fechaMinimaVencimiento) {
+    const minima = this.fechaMinimaVencimiento();
+    if (this.fechaVencimiento < minima) {
+      const referencia = this.editandoId() !== null ? 'la fecha de ingreso del lote' : 'hoy';
       this.aviso.set({
         tipo: 'error',
-        texto: `La fecha de vencimiento debe ser al menos 6 meses posterior a hoy (desde ${this.formatearFecha(this.fechaMinimaVencimiento)}).`,
+        texto: `La fecha de vencimiento debe ser al menos 6 meses posterior a ${referencia} (desde ${this.formatearFecha(minima)}).`,
       });
       return;
     }
@@ -185,17 +243,19 @@ export class Inventario {
 
   protected editar(lote: Lote): void {
     this.editandoId.set(lote.id);
+    this.fechaIngresoEdicion.set(lote.fechaIngreso);
     this.productoId = lote.productoId;
     this.codigoLote = lote.codigoLote;
     this.fechaVencimiento = lote.fechaVencimiento;
     this.cantidad = lote.cantidadDisponible > 0 ? lote.cantidadDisponible : 1;
     this.costoUnitario = lote.costoUnitario;
-    this.observacion = '';
+    this.observacion = lote.observacion ?? '';
     this.aviso.set(null);
   }
 
   protected cancelarEdicion(): void {
     this.editandoId.set(null);
+    this.fechaIngresoEdicion.set(null);
     this.limpiarFormulario();
   }
 
@@ -228,8 +288,14 @@ export class Inventario {
     }
   }
 
-  private calcularFechaMinima(): string {
-    const fecha = new Date();
+  private calcularFechaMinima(baseIso?: string | null): string {
+    let fecha: Date;
+    if (baseIso && /^\d{4}-\d{2}-\d{2}/.test(baseIso)) {
+      const [a, m, d] = baseIso.slice(0, 10).split('-').map(Number);
+      fecha = new Date(a, m - 1, d);
+    } else {
+      fecha = new Date();
+    }
     fecha.setMonth(fecha.getMonth() + 6);
     const anio = fecha.getFullYear();
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');

@@ -62,7 +62,7 @@
         id="vencEnt"
         type="date"
         class="form-control campo-inv cel-num"
-        [min]="fechaMinimaVencimiento"
+        [min]="fechaMinimaVencimiento()"
         [(ngModel)]="fechaVencimiento"
       />
     </div>
@@ -147,6 +147,16 @@
           <option value="BAJA">Dados de baja</option>
         </select>
       </div>
+      @if (authService.tieneRol('ADMINISTRADOR')) {
+        <button
+          type="button"
+          class="btn btn-sm btn-excel-global"
+          [disabled]="lotes().length === 0"
+          (click)="exportarExcel()"
+        >
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+      }
     </div>
   </div>
 

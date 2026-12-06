@@ -6,7 +6,9 @@
     </p>
   </div>
   <div class="d-flex gap-2 no-imprimir">
-    <button type="button" class="btn btn-outline-dark btn-sm" (click)="exportarExcel()">Exportar Excel (CSV)</button>
+    <button type="button" class="btn btn-sm btn-excel-global" (click)="exportarExcel()">
+      <i class="bi bi-file-earmark-excel me-1"></i>Ventas y Bajas (XLSX)
+    </button>
     <button type="button" class="btn btn-primary btn-sm" (click)="exportarPdf()">Exportar PDF</button>
   </div>
 </div>

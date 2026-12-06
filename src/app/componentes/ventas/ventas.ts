@@ -4,9 +4,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ProductoService } from '../../servicios/producto-service';
 import { VentaService } from '../../servicios/venta-service';
 import { UsuarioService } from '../../servicios/usuario-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Producto } from '../../modelos/producto';
 import { DetalleVenta, Venta } from '../../modelos/venta';
 import { formatearFecha, formatearFechaHora } from '../../fechas';
+import { exportarTablaExcel } from '../../excel';
 
 interface ItemCarrito {
   producto: Producto;
@@ -23,6 +25,7 @@ export class Ventas {
   private productoService = inject(ProductoService);
   private ventaService = inject(VentaService);
   private usuarioService = inject(UsuarioService);
+  protected authService = inject(AuthService);
 
   protected productos = signal<Producto[]>([]);
   protected formatearFecha = formatearFecha;
@@ -52,8 +55,20 @@ export class Ventas {
   protected opcionesPorPagina = [5, 10, 25, 50, 100];
   protected registrosPorPagina = signal(10);
   protected paginaActual = signal(1);
+  protected filtroEstado = signal('');
+  protected busquedaComprobante = signal('');
 
-  protected totalRegistros = computed(() => this.ventas().length);
+  protected ventasFiltradas = computed(() => {
+    const estado = this.filtroEstado();
+    const termino = this.busquedaComprobante().trim().toLowerCase();
+    return this.ventas().filter((v) => {
+      if (estado && v.estado !== estado) return false;
+      if (!termino) return true;
+      return v.numeroComprobante.toLowerCase().includes(termino);
+    });
+  });
+
+  protected totalRegistros = computed(() => this.ventasFiltradas().length);
 
   protected totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.totalRegistros() / this.registrosPorPagina()))
@@ -61,7 +76,7 @@ export class Ventas {
 
   protected ventasPaginadas = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.registrosPorPagina();
-    return this.ventas().slice(inicio, inicio + this.registrosPorPagina());
+    return this.ventasFiltradas().slice(inicio, inicio + this.registrosPorPagina());
   });
 
   protected desdeRegistro = computed(() => {
@@ -135,6 +150,52 @@ export class Ventas {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
     this.paginaActual.set(1);
+  }
+
+  protected alCambiarEstado(evento: Event): void {
+    this.filtroEstado.set((evento.target as HTMLSelectElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected alBuscarComprobante(evento: Event): void {
+    this.busquedaComprobante.set((evento.target as HTMLInputElement).value);
+    this.paginaActual.set(1);
+  }
+
+  protected exportarExcel(): void {
+    const filas = this.ventasFiltradas().map((v) => [
+      v.numeroComprobante,
+      this.formatearFechaHora(v.fechaHora),
+      v.cliente,
+      v.metodoPago === 'EFECTIVO'
+        ? 'Efectivo'
+        : v.metodoPago === 'TARJETA'
+          ? 'Tarjeta'
+          : 'Pago con QR',
+      v.subtotal.toFixed(2),
+      v.igv.toFixed(2),
+      v.total.toFixed(2),
+      v.estado === 'COMPLETADA' ? 'Completada' : 'Devuelta',
+      v.usuarioResponsable,
+      v.motivoDevolucion ?? '',
+    ]);
+    exportarTablaExcel(
+      'sigev_comprobantes_ventas',
+      'Comprobantes / Facturas emitidas',
+      [
+        'Comprobante',
+        'Fecha / Hora',
+        'Cliente',
+        'Método Pago',
+        'Subtotal (S/)',
+        'IGV (S/)',
+        'Total (S/)',
+        'Estado',
+        'Usuario',
+        'Motivo Devolución',
+      ],
+      filas
+    );
   }
 
   protected irAPagina(pagina: number): void {

@@ -22,5 +22,21 @@ Cómo ejecutar el proyecto
 Cómo compilar el proyecto
 npm run build
 
-Conexión con el backend
-La dirección de la API está en el archivo src/app/api.ts apuntando a http://localhost:8080/api
+Cuentas iniciales por defecto
+1. Dueño (DUENO)
+   - Correo: gerencia@sigev.pe
+   - Contraseña: 1234
+
+2. Administrador (ADMINISTRADOR)
+   - Correo: admin@sigev.pe
+   - Contraseña: 1234
+
+3. Almacenero (ALMACENERO)
+   - Correo: almacen@sigev.pe
+   - Contraseña: 1234
+
+4. Cajero (CAJERO)
+   - Correo: caja@sigev.pe
+   - Contraseña: 1234
+
+Nota: Todas las contraseñas se almacenan encriptadas con BCrypt y pueden modificarse desde el módulo Usuarios con el perfil Administrador.

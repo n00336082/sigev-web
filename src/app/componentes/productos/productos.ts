@@ -3,8 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ProductoService } from '../../servicios/producto-service';
 import { UbicacionService } from '../../servicios/ubicacion-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Producto } from '../../modelos/producto';
 import { Ubicacion } from '../../modelos/ubicacion';
+import { exportarTablaExcel } from '../../excel';
 
 @Component({
   selector: 'app-productos',
@@ -15,6 +17,7 @@ import { Ubicacion } from '../../modelos/ubicacion';
 export class Productos {
   private productoService = inject(ProductoService);
   private ubicacionService = inject(UbicacionService);
+  protected authService = inject(AuthService);
 
   protected productos = signal<Producto[]>([]);
   protected ubicaciones = signal<Ubicacion[]>([]);
@@ -117,6 +120,47 @@ export class Productos {
     const valor = Number((evento.target as HTMLSelectElement).value);
     this.registrosPorPagina.set(valor > 0 ? valor : 10);
     this.paginaActual.set(1);
+  }
+
+  protected exportarExcel(): void {
+    const filas = this.productos().map((p) => {
+      const estado = !p.activo
+        ? 'Inactivo'
+        : p.stockVigente <= 0
+          ? 'Sin stock'
+          : p.stockVigente <= p.stockMinimo
+            ? 'Bajo mínimo'
+            : 'Disponible';
+      return [
+        p.codigo,
+        p.nombre,
+        p.categoria,
+        p.unidadMedida,
+        p.ubicacionCodigo,
+        p.costoUnitario.toFixed(2),
+        p.precioVenta.toFixed(2),
+        p.stockVigente,
+        p.stockMinimo,
+        estado,
+      ];
+    });
+    exportarTablaExcel(
+      'sigev_catalogo_productos',
+      'Catálogo actual de productos',
+      [
+        'Código',
+        'Producto',
+        'Categoría',
+        'Unidad',
+        'Ubicación',
+        'Costo Unit. (S/)',
+        'Precio Venta (S/)',
+        'Stock Vigente',
+        'Stock Mínimo',
+        'Estado',
+      ],
+      filas
+    );
   }
 
   protected irAPagina(pagina: number): void {

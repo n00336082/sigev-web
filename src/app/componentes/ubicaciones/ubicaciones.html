@@ -110,20 +110,51 @@
       <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
         <div>
           <h2 class="h6 fw-bold mb-0">Ubicaciones existentes</h2>
-          <div class="small texto-suave">{{ totalRegistros() }} ubicación(es) registrada(s)</div>
+          <div class="small texto-suave">{{ totalRegistros() }} ubicación(es) encontrada(s)</div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-          <label class="small texto-suave text-nowrap mb-0" for="ubPorPagina">Mostrar</label>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <label class="small texto-suave text-nowrap mb-0" for="ubPorPagina">Mostrar</label>
+            <select
+              id="ubPorPagina"
+              class="form-select form-select-sm w-auto select-paginacion"
+              (change)="alCambiarTamano($event)"
+            >
+              @for (opcion of opcionesPorPagina; track opcion) {
+                <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
+              }
+            </select>
+            <span class="small texto-suave text-nowrap">por página</span>
+          </div>
+          <div class="separador-toolbar d-none d-sm-block"></div>
           <select
-            id="ubPorPagina"
             class="form-select form-select-sm w-auto select-paginacion"
-            (change)="alCambiarTamano($event)"
+            aria-label="Filtrar por estado"
+            (change)="alCambiarEstado($event)"
           >
-            @for (opcion of opcionesPorPagina; track opcion) {
-              <option [value]="opcion" [selected]="opcion === registrosPorPagina()">{{ opcion }}</option>
-            }
+            <option value="">Todos los estados</option>
+            <option value="ACTIVA">Activas</option>
+            <option value="INACTIVA">Inactivas</option>
           </select>
-          <span class="small texto-suave text-nowrap">por página</span>
+          <div class="buscador-ub">
+            <i class="bi bi-search icono-buscar"></i>
+            <input
+              type="search"
+              class="form-control campo-ub input-buscar"
+              placeholder="Buscar por nombre..."
+              (input)="alBuscar($event)"
+            />
+          </div>
+          @if (authService.tieneRol('ADMINISTRADOR')) {
+            <button
+              type="button"
+              class="btn btn-sm btn-excel-global"
+              [disabled]="ubicacionesFiltradas().length === 0"
+              (click)="exportarExcel()"
+            >
+              <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </button>
+          }
         </div>
       </div>
 
@@ -180,7 +211,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="text-center texto-suave py-4">Sin ubicaciones registradas</td>
+                <td colspan="5" class="text-center texto-suave py-4">No se encontraron ubicaciones con ese criterio</td>
               </tr>
             }
           </tbody>

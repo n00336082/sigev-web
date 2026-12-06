@@ -6,6 +6,7 @@ import { ResumenReporte } from '../../modelos/reporte';
 import { Venta } from '../../modelos/venta';
 import { MovimientoKardex } from '../../modelos/inventario';
 import { formatearFecha, formatearFechaHora } from '../../fechas';
+import { exportarHojasExcel } from '../../excel';
 
 @Component({
   selector: 'app-reportes',
@@ -135,20 +136,68 @@ export class Reportes {
   }
 
   protected exportarExcel(): void {
-    const filas: string[] = [];
-    filas.push('Comprobante,Fecha,Cliente,MetodoPago,Total,Estado');
-    for (const v of this.ventas()) {
-      filas.push(
-        `${v.numeroComprobante},${formatearFechaHora(v.fechaHora)},"${v.cliente}",${v.metodoPago},${v.total.toFixed(2)},${v.estado}`
-      );
-    }
-    const contenido = '\uFEFF' + filas.join('\n');
-    const archivo = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
-    const enlace = document.createElement('a');
-    enlace.href = URL.createObjectURL(archivo);
-    enlace.download = 'reporte-sigev.csv';
-    enlace.click();
-    URL.revokeObjectURL(enlace.href);
+    const filasVentas = this.ventas().map((v) => [
+      v.numeroComprobante,
+      formatearFechaHora(v.fechaHora),
+      v.cliente,
+      v.metodoPago === 'EFECTIVO'
+        ? 'Efectivo'
+        : v.metodoPago === 'TARJETA'
+          ? 'Tarjeta'
+          : 'Pago con QR',
+      v.subtotal.toFixed(2),
+      v.igv.toFixed(2),
+      v.total.toFixed(2),
+      v.estado === 'COMPLETADA' ? 'Completada' : 'Devuelta',
+      v.usuarioResponsable,
+      v.motivoDevolucion ?? '',
+    ]);
+
+    const filasBajas = this.mermas().map((m) => [
+      formatearFechaHora(m.fechaHora),
+      m.tipo === 'BAJA_VENCIMIENTO' ? 'Baja por vencimiento' : 'Baja por daño',
+      m.producto.codigo,
+      m.producto.nombre,
+      m.lote ? m.lote.codigoLote : '-',
+      Math.abs(m.cantidad),
+      m.usuarioResponsable,
+      m.observacion ?? '',
+    ]);
+
+    exportarHojasExcel('sigev_ventas_y_bajas', [
+      {
+        nombreHoja: 'Detalle de ventas',
+        titulo: 'Detalle de ventas',
+        columnas: [
+          'Comprobante',
+          'Fecha / Hora',
+          'Cliente',
+          'Método Pago',
+          'Subtotal (S/)',
+          'IGV (S/)',
+          'Total (S/)',
+          'Estado',
+          'Usuario',
+          'Motivo Devolución',
+        ],
+        filas: filasVentas,
+      },
+      {
+        nombreHoja: 'Bajas y mermas',
+        titulo: 'Bajas y mermas registradas',
+        columnas: [
+          'Fecha / Hora',
+          'Tipo',
+          'Código Producto',
+          'Producto',
+          'Lote',
+          'Unidades',
+          'Usuario',
+          'Observación',
+        ],
+        filas: filasBajas,
+      },
+    ]);
   }
 
   protected exportarPdf(): void {

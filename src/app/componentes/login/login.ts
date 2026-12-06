@@ -4,12 +4,6 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../servicios/auth-service';
 
-interface CuentaDemo {
-  etiqueta: string;
-  correo: string;
-  icono: string;
-}
-
 @Component({
   selector: 'app-login',
   imports: [FormsModule],
@@ -25,19 +19,6 @@ export class Login {
   protected mostrarPassword = signal(false);
   protected cargando = signal(false);
   protected error = signal<string | null>(null);
-
-  protected readonly cuentasDemo: CuentaDemo[] = [
-    { etiqueta: 'Dueño', correo: 'gerencia@sigev.pe', icono: 'bi-award' },
-    { etiqueta: 'Administrador', correo: 'admin@sigev.pe', icono: 'bi-shield-check' },
-    { etiqueta: 'Almacenero', correo: 'almacen@sigev.pe', icono: 'bi-box-seam' },
-    { etiqueta: 'Cajero', correo: 'caja@sigev.pe', icono: 'bi-cash-coin' },
-  ];
-
-  protected seleccionarDemo(correo: string): void {
-    this.correo = correo;
-    this.password = '1234';
-    this.error.set(null);
-  }
 
   protected ingresar(): void {
     if (!this.correo.trim() || !this.password.trim()) {
