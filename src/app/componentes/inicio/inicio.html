@@ -22,47 +22,39 @@
   </div>
 } @else if (resumen(); as r) {
   <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="kpi-etiqueta">Ventas acumuladas</div>
-            <div class="kpi-valor cel-num">
-              @if (authService.tieneRol('DUENO', 'ADMINISTRADOR')) {
-                S/ {{ r.totalVentas.toFixed(2) }}
-              } @else {
-                S/ #,###.##
-              }
+    @if (authService.tieneRol('DUENO', 'ADMINISTRADOR', 'CAJERO')) {
+      <div class="col-sm-6 col-xl">
+        <div class="kpi-card">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-etiqueta">Ventas acumuladas</div>
+              <div class="kpi-valor cel-num">S/ {{ r.totalVentas.toFixed(2) }}</div>
+              <div class="small texto-suave">{{ r.cantidadVentas }} ventas completadas</div>
             </div>
-            <div class="small texto-suave">{{ r.cantidadVentas }} ventas completadas</div>
+            <span class="icono-kpi icono-kpi-ok">
+              <i class="bi bi-receipt"></i>
+            </span>
           </div>
-          <span class="icono-kpi icono-kpi-ok">
-            <i class="bi bi-receipt"></i>
-          </span>
         </div>
       </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="kpi-etiqueta">Valor del inventario</div>
-            <div class="kpi-valor cel-num">
-              @if (authService.tieneRol('DUENO', 'ADMINISTRADOR')) {
-                S/ {{ r.valorInventario.toFixed(2) }}
-              } @else {
-                S/ #,###.##
-              }
+    }
+    @if (authService.tieneRol('DUENO', 'ADMINISTRADOR', 'ALMACENERO')) {
+      <div class="col-sm-6 col-xl">
+        <div class="kpi-card">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-etiqueta">Valor del inventario</div>
+              <div class="kpi-valor cel-num">S/ {{ r.valorInventario.toFixed(2) }}</div>
+              <div class="small texto-suave">{{ r.unidadesDisponibles }} unidades vigentes</div>
             </div>
-            <div class="small texto-suave">{{ r.unidadesDisponibles }} unidades vigentes</div>
+            <span class="icono-kpi icono-kpi-info">
+              <i class="bi bi-box-seam"></i>
+            </span>
           </div>
-          <span class="icono-kpi icono-kpi-info">
-            <i class="bi bi-box-seam"></i>
-          </span>
         </div>
       </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
+    }
+    <div class="col-sm-6 col-xl">
       <div class="kpi-card">
         <div class="d-flex justify-content-between align-items-start">
           <div>
@@ -76,7 +68,7 @@
         </div>
       </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl">
       <div class="kpi-card">
         <div class="d-flex justify-content-between align-items-start">
           <div>
