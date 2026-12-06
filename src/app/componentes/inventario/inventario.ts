@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { InventarioService } from '../../servicios/inventario-service';
 import { ProductoService } from '../../servicios/producto-service';
 import { UsuarioService } from '../../servicios/usuario-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Lote } from '../../modelos/inventario';
 import { Producto } from '../../modelos/producto';
 import { formatearFecha } from '../../fechas';
@@ -18,6 +19,7 @@ export class Inventario {
   private inventarioService = inject(InventarioService);
   private productoService = inject(ProductoService);
   private usuarioService = inject(UsuarioService);
+  protected authService = inject(AuthService);
 
   protected lotes = signal<Lote[]>([]);
   protected formatearFecha = formatearFecha;

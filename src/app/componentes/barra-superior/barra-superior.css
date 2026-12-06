@@ -9,7 +9,10 @@
   flex-wrap: wrap;
 }
 
-.selector-usuario {
-  width: auto;
-  min-width: 230px;
+.rol-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0f766e;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }

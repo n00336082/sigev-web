@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MenuLateral } from './componentes/menu-lateral/menu-lateral';
 import { BarraSuperior } from './componentes/barra-superior/barra-superior';
-import { UsuarioService } from './servicios/usuario-service';
+import { AuthService } from './servicios/auth-service';
 
 @Component({
   selector: 'app-root',
@@ -11,7 +11,5 @@ import { UsuarioService } from './servicios/usuario-service';
   styleUrl: './app.css',
 })
 export class App {
-  constructor() {
-    inject(UsuarioService).cargar();
-  }
+  protected authService = inject(AuthService);
 }

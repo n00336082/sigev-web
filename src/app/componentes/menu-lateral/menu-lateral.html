@@ -10,21 +10,37 @@
   <nav class="sidebar-nav" aria-label="Menú principal">
     <a class="nav-enlace" routerLink="/inicio" routerLinkActive="activo">Inicio</a>
 
-    <div class="nav-grupo">Gestión</div>
-    <a class="nav-enlace" routerLink="/productos" routerLinkActive="activo">Productos</a>
-    <a class="nav-enlace" routerLink="/ubicaciones" routerLinkActive="activo">Ubicaciones</a>
-    <a class="nav-enlace" routerLink="/usuarios" routerLinkActive="activo">Usuarios</a>
+    @if (authService.tieneRol('ADMINISTRADOR', 'ALMACENERO')) {
+      <div class="nav-grupo">Gestión</div>
+      <a class="nav-enlace" routerLink="/productos" routerLinkActive="activo">Productos</a>
+      @if (authService.tieneRol('ADMINISTRADOR')) {
+        <a class="nav-enlace" routerLink="/ubicaciones" routerLinkActive="activo">Ubicaciones</a>
+        <a class="nav-enlace" routerLink="/usuarios" routerLinkActive="activo">Usuarios</a>
+      }
 
-    <div class="nav-grupo">Inventario</div>
-    <a class="nav-enlace" routerLink="/inventario" routerLinkActive="activo">Existencias y lotes</a>
-    <a class="nav-enlace" routerLink="/caducidad" routerLinkActive="activo">Caducidad y mermas</a>
-    <a class="nav-enlace" routerLink="/kardex" routerLinkActive="activo">Kardex y reposición</a>
+      <div class="nav-grupo">Inventario</div>
+      <a class="nav-enlace" routerLink="/inventario" routerLinkActive="activo">Existencias y lotes</a>
+      <a class="nav-enlace" routerLink="/caducidad" routerLinkActive="activo">Caducidad y mermas</a>
+      <a class="nav-enlace" routerLink="/kardex" routerLinkActive="activo">Kardex y reposición</a>
+    }
 
-    <div class="nav-grupo">Compras y Ventas</div>
-    <a class="nav-enlace" routerLink="/ventas" routerLinkActive="activo">Ventas</a>
-    <a class="nav-enlace" routerLink="/pedidos" routerLinkActive="activo">Pedidos a proveedores</a>
+    @if (authService.tieneRol('ADMINISTRADOR', 'CAJERO')) {
+      <div class="nav-grupo">Compras y Ventas</div>
+      <a class="nav-enlace" routerLink="/ventas" routerLinkActive="activo">Ventas</a>
+      @if (authService.tieneRol('ADMINISTRADOR')) {
+        <a class="nav-enlace" routerLink="/pedidos" routerLinkActive="activo">Pedidos a proveedores</a>
+      }
+    }
 
-    <div class="nav-grupo">Reportes</div>
-    <a class="nav-enlace" routerLink="/reportes" routerLinkActive="activo">Reportes gerenciales</a>
+    @if (authService.tieneRol('DUENO', 'ADMINISTRADOR')) {
+      <div class="nav-grupo">Reportes</div>
+      <a class="nav-enlace" routerLink="/reportes" routerLinkActive="activo">Reportes gerenciales</a>
+    }
   </nav>
+
+  <div class="sidebar-pie">
+    <button type="button" class="btn-salir" (click)="authService.cerrarSesion()">
+      <i class="bi bi-box-arrow-left me-2"></i>Cerrar sesión
+    </button>
+  </div>
 </aside>

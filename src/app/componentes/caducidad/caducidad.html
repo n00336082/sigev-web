@@ -216,7 +216,12 @@
               }
             </td>
             <td class="text-center text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-danger btn-tabla" (click)="prepararBaja(l)">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger btn-tabla"
+                [disabled]="!authService.tieneRol('ADMINISTRADOR')"
+                (click)="prepararBaja(l)"
+              >
                 <i class="bi bi-box-arrow-down me-1"></i>Registrar baja
               </button>
             </td>

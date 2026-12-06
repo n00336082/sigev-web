@@ -8,6 +8,8 @@
   top: 0;
   left: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar-marca {
@@ -78,6 +80,30 @@
   background: #e6f7f5;
   color: #0f766e;
   font-weight: 700;
+}
+
+.sidebar-pie {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #eef0f3;
+}
+
+.btn-salir {
+  width: 100%;
+  border: 1px solid #fecaca;
+  background: #fff5f5;
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.btn-salir:hover {
+  background: #fee2e2;
 }
 
 @media (max-width: 991px) {

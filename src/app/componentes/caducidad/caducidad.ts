@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InventarioService } from '../../servicios/inventario-service';
 import { UsuarioService } from '../../servicios/usuario-service';
+import { AuthService } from '../../servicios/auth-service';
 import { Lote } from '../../modelos/inventario';
 import { formatearFecha } from '../../fechas';
 
@@ -14,6 +15,7 @@ import { formatearFecha } from '../../fechas';
 export class Caducidad {
   private inventarioService = inject(InventarioService);
   private usuarioService = inject(UsuarioService);
+  protected authService = inject(AuthService);
 
   protected lotes = signal<Lote[]>([]);
   protected formatearFecha = formatearFecha;

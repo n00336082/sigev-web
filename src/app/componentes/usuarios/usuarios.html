@@ -48,6 +48,16 @@
           placeholder="usuario@sigev.pe"
         />
       </div>
+      <div class="mb-3">
+        <label class="form-label etiqueta-campo" for="passUsu">Contraseña</label>
+        <input
+          id="passUsu"
+          type="password"
+          class="form-control campo-usu"
+          [(ngModel)]="password"
+          [placeholder]="editandoId() !== null ? 'Dejar vacío para mantener la actual' : 'Opcional (por defecto: 1234)'"
+        />
+      </div>
       <div class="mb-4">
         <label class="form-label etiqueta-campo" for="rolUsu">Rol asignado</label>
         <select id="rolUsu" class="form-select campo-usu" [(ngModel)]="rol">

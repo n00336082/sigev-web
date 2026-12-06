@@ -59,6 +59,7 @@ export class Usuarios {
 
   protected nombre = '';
   protected correo = '';
+  protected password = '';
   protected rol = 'ALMACENERO';
   protected activoEdicion = true;
 
@@ -103,6 +104,7 @@ export class Usuarios {
           correo: this.correo.trim(),
           rol: this.rol,
           activo: this.activoEdicion,
+          password: this.password.trim() || undefined,
         })
         .subscribe({
           next: (actualizado) => {
@@ -123,6 +125,7 @@ export class Usuarios {
         nombre: this.nombre.trim(),
         correo: this.correo.trim(),
         rol: this.rol,
+        password: this.password.trim() || undefined,
       })
       .subscribe({
         next: (creado) => {
@@ -141,6 +144,7 @@ export class Usuarios {
     this.editandoId.set(usuario.id);
     this.nombre = usuario.nombre;
     this.correo = usuario.correo;
+    this.password = '';
     this.rol = usuario.rol;
     this.activoEdicion = usuario.activo;
     this.aviso.set(null);
@@ -183,6 +187,7 @@ export class Usuarios {
   private limpiarFormulario(): void {
     this.nombre = '';
     this.correo = '';
+    this.password = '';
     this.rol = 'ALMACENERO';
     this.activoEdicion = true;
   }

@@ -1,53 +1,61 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../api';
 import { Usuario } from '../modelos/usuario';
+import { AuthService } from './auth-service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UsuarioService {
   private http = inject(HttpClient);
+  private authService = inject(AuthService);
 
   private _usuarios = signal<Usuario[]>([]);
   readonly usuarios = this._usuarios.asReadonly();
 
-  private _usuarioActual = signal<Usuario>({
-    id: 1,
-    nombre: 'Alejandro Mora',
-    correo: 'gerencia@sigev.pe',
-    rol: 'DUENO',
-    activo: true,
+  readonly usuarioActual = computed<Usuario>(() => {
+    const sesion = this.authService.usuario();
+    if (sesion) {
+      return {
+        id: sesion.id,
+        nombre: sesion.nombre,
+        correo: sesion.correo,
+        rol: sesion.rol,
+        activo: true,
+      };
+    }
+    return {
+      id: 0,
+      nombre: '',
+      correo: '',
+      rol: '',
+      activo: false,
+    };
   });
-  readonly usuarioActual = this._usuarioActual.asReadonly();
 
   cargar(): void {
-    this.http.get<Usuario[]>(`${API_URL}/usuarios`).subscribe({
-      next: (lista) => {
-        this._usuarios.set(lista);
-        if (lista.length > 0) {
-          this._usuarioActual.set(lista[0]);
-        }
-      },
-      error: () => {
-        this._usuarios.set([]);
-      },
-    });
-  }
-
-  seleccionarActual(id: number): void {
-    const encontrado = this._usuarios().find((u) => u.id === id);
-    if (encontrado) {
-      this._usuarioActual.set(encontrado);
+    if (!this.authService.tieneRol('DUENO', 'ADMINISTRADOR')) {
+      this._usuarios.set([]);
+      return;
     }
+    this.http.get<Usuario[]>(`${API_URL}/usuarios`).subscribe({
+      next: (lista) => this._usuarios.set(lista),
+      error: () => this._usuarios.set([]),
+    });
   }
 
   listar(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${API_URL}/usuarios`);
   }
 
-  crear(usuario: { nombre: string; correo: string; rol: string }): Observable<Usuario> {
+  crear(usuario: {
+    nombre: string;
+    correo: string;
+    rol: string;
+    password?: string;
+  }): Observable<Usuario> {
     return this.http.post<Usuario>(`${API_URL}/usuarios`, {
       ...usuario,
       activo: true,
@@ -56,7 +64,13 @@ export class UsuarioService {
 
   actualizar(
     id: number,
-    usuario: { nombre: string; correo: string; rol: string; activo: boolean }
+    usuario: {
+      nombre: string;
+      correo: string;
+      rol: string;
+      activo: boolean;
+      password?: string;
+    }
   ): Observable<Usuario> {
     return this.http.put<Usuario>(`${API_URL}/usuarios/${id}`, usuario);
   }

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ReporteService } from '../../servicios/reporte-service';
 import { InventarioService } from '../../servicios/inventario-service';
 import { UsuarioService } from '../../servicios/usuario-service';
+import { AuthService } from '../../servicios/auth-service';
 import { ResumenReporte } from '../../modelos/reporte';
 import { MovimientoKardex } from '../../modelos/inventario';
 
@@ -16,6 +17,7 @@ export class Inicio {
   private reporteService = inject(ReporteService);
   private inventarioService = inject(InventarioService);
   protected usuarioService = inject(UsuarioService);
+  protected authService = inject(AuthService);
 
   protected resumen = signal<ResumenReporte | null>(null);
   protected movimientos = signal<MovimientoKardex[]>([]);
